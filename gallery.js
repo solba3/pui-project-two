@@ -461,9 +461,7 @@ function showView(view) {
   const hash = view === 'grid' ? '' : `#${view}`;
   history.replaceState(null, '', location.pathname + location.search + hash);
 
-  viewButtons.forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.view === view));
-  });
+  updateViewButtons();
 
   // The catalogue orders books by name; the other views order pieces.
   document.getElementById('sort-order-control').hidden = view === 'catalogue';
@@ -698,6 +696,15 @@ function updatePersonHeading() {
   else gridTitle.textContent = 'Pieces of Us';
 }
 
+// The button of the view being shown looks pressed in. On one person's
+// pieces, "Pieces of Us" doesn't, since it leads back to everyone's.
+function updateViewButtons() {
+  viewButtons.forEach((button) => {
+    const showing = button.dataset.view === activeView && !(button.dataset.view === 'grid' && personFilter);
+    button.setAttribute('aria-pressed', String(showing));
+  });
+}
+
 // The chosen person is kept in the address (?person=...), so a refresh keeps it.
 function choosePerson(name) {
   if (editing) stopEditing();
@@ -710,6 +717,7 @@ function choosePerson(name) {
   renderGrid();
   renderCarousel();
   updatePersonHeading();
+  updateViewButtons();
 }
 
 // ---------------------------------------------------------------------------
