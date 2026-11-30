@@ -1493,9 +1493,20 @@ html:has(.piece-dialog[open]) {
   border-radius: calc(8px * var(--scale));
 }
 
-.piece-card-details {
-  grid-column: 1;
+/* Under the photo and across the whole card: the circles, date and title,
+   with "Edit piece" at the right. The title runs on one line across the card
+   and only wraps where it would reach the button. */
+.piece-card-footer {
+  grid-column: 1 / -1;
   grid-row: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(1.5rem * var(--scale));
+}
+
+.piece-card-details {
+  flex: 1;
+  min-width: 0;
 }
 
 /* A circle in each person's color; choosing one shows their album */
@@ -1531,6 +1542,7 @@ html:has(.piece-dialog[open]) {
   font-size: calc(1.75rem * var(--scale));
   font-weight: 200;
   line-height: 1.2;
+  overflow-wrap: anywhere; /* a very long word breaks rather than pushing the button off the card */
 }
 
 /* What the piece means to each person: their name, then a speech bubble in
@@ -1609,13 +1621,10 @@ html:has(.piece-dialog[open]) {
   border-left-width: calc(0.75rem * var(--scale));
 }
 
-/* "Edit piece": small, in the card's bottom right corner, level with the
-   title (centred on the title's line) */
+/* "Edit piece": small, at the right of the title's line */
+/* Centred on the title's (last) line */
 .piece-card-edit {
-  grid-column: 2;
-  grid-row: 2;
-  justify-self: end;
-  align-self: end;
+  flex: none;
   margin-bottom: calc((1.75rem * 1.2 - (0.7rem * 1.2 + 0.8rem)) / 2 * var(--scale));
 }
 
@@ -1647,13 +1656,6 @@ html:has(.piece-dialog[open]) {
     grid-column: 1;
     grid-row: 3;
     margin-top: calc(0.5rem * var(--scale));
-  }
-
-  /* Below the bubbles, in the bottom right corner */
-  .piece-card-edit {
-    grid-column: 1;
-    grid-row: 4;
-    margin: calc(0.5rem * var(--scale)) 0 0;
   }
 }
 
