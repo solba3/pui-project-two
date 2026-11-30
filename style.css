@@ -37,7 +37,7 @@ button {
   font-family: Outfit, sans-serif;
 }
 
-:where(button):not(:where(.piece-tile, .floating-piece, .stack-book, .piece-card-dot, .book, .name-toggle, .people-list button, .people-tags button, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)),
+:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .name-toggle, .people-list button, .people-tags button, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)),
 :where(.button-link) {
   padding: 0.7rem 1rem;
   border: none;
@@ -53,9 +53,36 @@ button {
 }
 
 /* Pointing at a button lifts its shadow a little */
-:where(button):not(:where(.piece-tile, .floating-piece, .stack-book, .piece-card-dot, .book, .name-toggle, .people-list button, .people-tags button, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)):hover,
+:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .name-toggle, .people-list button, .people-tags button, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)):hover,
 :where(.button-link):hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+/* Dropdowns ("Order by", "Filter") look like the buttons too: white,
+   rounded, no border, a slight drop shadow, with a small arrow drawn in */
+select {
+  appearance: none;
+  padding: 0.7rem 2.1rem 0.7rem 1rem; /* room on the right for the arrow */
+  border: none;
+  border-radius: 6px;
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231c1c1c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0.85rem center / 0.65rem;
+  color: inherit;
+  font-family: Outfit, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.2;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+
+select:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+/* A little space between "Order by" or "Filter" and its dropdown */
+.archive-views label {
+  margin-right: 0.4rem;
 }
 
 /* Links that look like buttons ("Add a piece", "Back to all pieces") */
@@ -985,7 +1012,7 @@ label {
 }
 
 /* Photo filter "Vintage": a disposable film camera look on every piece's
-   photo in the grid, carousel and Mindscape (set on the body by gallery.js;
+   photo in the grid and carousel (set on the body by gallery.js;
    the SVG filter itself is in index.html) */
 [data-photo-filter="vintage"] .piece-frame img {
   filter: url(#disposable-film);
@@ -1118,170 +1145,6 @@ label {
   overflow: hidden;
   text-overflow: ellipsis;
   max-height: 100%;
-}
-
-/* Floating view: pieces placed by gallery.js over lines drawn between them */
-/* Mindscape zoom: − / 100% / + above the area */
-.zoom-controls {
-  display: flex;
-  justify-content: center;
-  gap: 0.35rem;
-  margin-top: 0.5rem;
-}
-
-.zoom-controls button {
-  min-width: 2rem;
-}
-
-/* The zoom slider is for phones only (see the narrow-screen rules below) */
-.zoom-slider-bar,
-.zoom-slider-bar[hidden] {
-  display: none;
-}
-
-@media (max-width: 760px) {
-  /* Phones zoom with the slider instead of the buttons */
-  .zoom-controls {
-    display: none;
-  }
-
-  /* Pinned to the bottom of the screen while the Mindscape is open */
-  .zoom-slider-bar:not([hidden]) {
-    position: fixed;
-    z-index: 5; /* under the people sidebar */
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
-    background: var(--paper);
-    border-top: 1px solid #d4d4d4;
-  }
-
-  .zoom-slider-bar input {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .zoom-slider-bar output {
-    min-width: 3.25em;
-    text-align: right;
-  }
-
-  /* Room at the bottom so the bar never covers the last pieces */
-  #floating-view {
-    padding-bottom: 4.5rem;
-  }
-}
-
-/* The zoomable area. Except at the most zoomed-out view, it scrolls, and its
-   empty background can be dragged to move around. */
-.floating-viewport {
-  position: relative;
-  max-width: 70rem;
-  margin: 1rem auto 0;
-  overflow: auto;
-  /* No scrollbars: a zoomed-in view is moved by dragging its background,
-     scrolling or swiping */
-  scrollbar-width: none;
-}
-
-.floating-viewport::-webkit-scrollbar {
-  display: none;
-}
-
-.floating-viewport.can-pan {
-  cursor: grab;
-}
-
-.floating-viewport.is-panning {
-  cursor: grabbing;
-}
-
-/* Sized by gallery.js to the zoomed pieces; centered when zoomed out */
-.floating-stage {
-  position: relative;
-  margin: 0 auto;
-  padding: 16px; /* STAGE_PADDING in gallery.js */
-}
-
-.floating-field {
-  position: relative;
-  transform-origin: 0 0;
-}
-
-.floating-lines {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.floating-lines line {
-  stroke: #9a9a9a;
-  stroke-width: 1.5;
-}
-
-.floating-piece {
-  position: absolute;
-  /* centred on its spot (left and top, set by gallery.js); --size is the
-     longer side, so a tall photo is narrower than a wide one */
-  width: calc(var(--size) * min(1, var(--ratio, 1)));
-  transform: translate(-50%, -50%);
-  z-index: var(--layer); /* set at random, so overlaps stack differently */
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-  transition: transform 0.3s ease;
-}
-
-/* Pieces can be dragged; touch-action stops a drag scrolling the page */
-.floating-piece {
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-
-.floating-piece.is-dragging {
-  cursor: grabbing;
-}
-
-/* The piece being pointed at or focused comes to the front */
-.floating-piece:hover,
-.floating-piece:focus-visible {
-  z-index: 1000;
-  transform: translate(-50%, -50%) scale(1.05);
-}
-
-/* Each piece drifts gently around its spot, on a loop of its own (the values
-   are set at random by gallery.js). The drift is on the picture inside, so it
-   doesn't clash with the piece growing slightly when pointed at. */
-.floating-piece .piece-frame {
-  width: 100%;
-  animation: drift var(--drift-time, 9s) ease-in-out var(--drift-start, 0s) infinite;
-}
-
-@keyframes drift {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  33% {
-    transform: translate(var(--drift-x1), var(--drift-y1)) rotate(var(--drift-turn));
-  }
-  66% {
-    transform: translate(var(--drift-x2), var(--drift-y2)) rotate(calc(var(--drift-turn) * -1));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .floating-piece .piece-frame {
-    animation: none;
-  }
 }
 
 /* "Are you sure you want to delete this memory?": a pop-up with the same

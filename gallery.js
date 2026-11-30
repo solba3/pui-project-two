@@ -1,10 +1,9 @@
-// Shows the saved pieces as a grid, carousel, catalogue or floating view.
+// Shows the saved pieces as a grid, carousel or catalogue.
 
 const gridView = document.getElementById('grid-view');
 const carouselView = document.getElementById('carousel-view');
 const catalogueView = document.getElementById('catalogue-view');
-const floatingView = document.getElementById('floating-view');
-const VIEWS = { grid: gridView, carousel: carouselView, catalogue: catalogueView, floating: floatingView };
+const VIEWS = { grid: gridView, carousel: carouselView, catalogue: catalogueView };
 let activeView = 'grid';
 const pieceGrid = document.getElementById('piece-grid');
 const sortSelect = document.getElementById('sort-order');
@@ -398,9 +397,7 @@ function fitToPhoto(image) {
 }
 
 function setPhotoRatio(image, ratio) {
-  // In the Mindscape the whole piece (the button around the box) takes the shape.
-  const box = image.closest('.floating-piece') || image.parentElement;
-  if (box) box.style.setProperty('--ratio', ratio);
+  if (image.parentElement) image.parentElement.style.setProperty('--ratio', ratio);
 }
 
 // Shows a piece's photo in an image, taking its shape at once if it's known.
@@ -424,7 +421,7 @@ function createBookmark() {
   return svg;
 }
 
-// The view is kept in the address (#carousel, #catalogue or #floating), so a
+// The view is kept in the address (#carousel or #catalogue), so a
 // refresh stays on it.
 function showView(view) {
   if (editing) stopEditing();
@@ -435,9 +432,6 @@ function showView(view) {
   viewButtons.forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.view === view));
   });
-
-  // The phone zoom slider belongs to the Mindscape (and needs pieces to zoom).
-  document.getElementById('zoom-slider-bar').hidden = view !== 'floating' || allPieces.length === 0;
 
   // The catalogue orders books by name; the other views order pieces.
   document.getElementById('sort-order-control').hidden = view === 'catalogue';
@@ -450,7 +444,6 @@ function showView(view) {
     section.hidden = name !== view;
   });
   if (view === 'carousel') renderCarousel();
-  if (view === 'floating') renderFloating();
   updateFilterStatus();
 }
 
@@ -462,7 +455,6 @@ function currentView() {
 function showMessage(html) {
   archiveMessage.innerHTML = html;
   archiveMessage.hidden = false;
-  document.getElementById('zoom-slider-bar').hidden = true;
   Object.values(VIEWS).forEach((section) => {
     section.hidden = true;
   });
@@ -478,7 +470,6 @@ sortSelect.addEventListener('change', () => {
   carouselIndex = 0;
   renderGrid();
   renderCarousel();
-  renderFloating();
 });
 
 // Clicking a piece beside the main one moves to it.
@@ -699,7 +690,6 @@ function choosePerson(name) {
   carouselIndex = 0;
   renderGrid();
   renderCarousel();
-  renderFloating();
   renderPeopleNav();
   updateFilterStatus();
 
@@ -1015,7 +1005,6 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
 
   allPieces = allPieces.filter((other) => other !== piece);
   giftIdeaIds.delete(piece.id);
-  floatingLooks.delete(piece.id);
   URL.revokeObjectURL(imageUrls.get(piece.id));
   forgetHalftone(piece.id);
   imageUrls.delete(piece.id);
@@ -1125,462 +1114,8 @@ editForm.addEventListener('submit', async (event) => {
 });
 
 // ---------------------------------------------------------------------------
-// Floating view: pieces scattered loosely over a grid at random sizes (0.75 to
-// 1.75 times the usual size), so some overlap and some don't, with lines joining
-// pieces that share a person. Each piece drifts gently around its spot, and can
-// be dragged somewhere else (or moved with the arrow keys) for the rest of the
-// visit; reloading the page scatters them afresh.
-
-const floatingField = document.getElementById('floating-field');
-const floatingLines = document.getElementById('floating-lines');
-const floatingLooks = new Map(); // piece id -> its random size, nudge, layer, drift and drag, kept for the visit
-let floatingLayout = null;        // where each piece is drawn now, and the lines that end at it
-let topLayer = 101;               // above every random layer, for the piece last dragged
-
-// A random number between min and max.
-function between(min, max) {
-  return min + Math.random() * (max - min);
-}
-
-// A random distance of min to max, either way.
-function eitherWay(min, max) {
-  return between(min, max) * (Math.random() < 0.5 ? -1 : 1);
-}
-let floatingWidth = 0;
-
-function floatingLook(piece) {
-  if (!floatingLooks.has(piece.id)) {
-    floatingLooks.set(piece.id, {
-      scale: between(0.75, 1.75),
-      nudgeX: between(-1, 1),
-      nudgeY: between(-1, 1),
-      layer: 1 + Math.floor(Math.random() * 100), // which overlapping piece sits on top
-      dragX: 0, // how far the visitor has dragged it from its random spot
-      dragY: 0,
-      // The drift loop (see .floating-piece .piece-frame in style.css): two
-      // points a few pixels away to wander through, a slight tilt, and its own
-      // speed, started part-way through so the pieces don't move in step.
-      drift: {
-        '--drift-x1': `${eitherWay(3, 8)}px`,
-        '--drift-y1': `${eitherWay(3, 8)}px`,
-        '--drift-x2': `${eitherWay(3, 8)}px`,
-        '--drift-y2': `${eitherWay(3, 8)}px`,
-        '--drift-turn': `${eitherWay(0.5, 1.5)}deg`,
-        '--drift-time': `${between(7, 12)}s`,
-        '--drift-start': `${-between(0, 12)}s`,
-      },
-    });
-  }
-  return floatingLooks.get(piece.id);
-}
-
-// Lines to draw, as [from, to, person]. Each person's pieces are joined by the
-// shortest set of lines that connects them all, rather than a line between
-// every pair, which would cover the view for someone with many pieces. A
-// line is drawn in its person's color.
-function floatingConnections(centres) {
-  const groups = new Map(); // person -> ids of their pieces
-  pieces.forEach((piece) => {
-    getPiecePeople(piece).forEach((name) => {
-      const key = personKey(name);
-      if (!groups.has(key)) groups.set(key, new Set());
-      groups.get(key).add(piece.id);
-    });
-  });
-
-  const distance = (a, b) => Math.hypot(centres.get(a).x - centres.get(b).x, centres.get(a).y - centres.get(b).y);
-  const pairs = new Map();
-
-  groups.forEach((idSet, person) => {
-    const ids = [...idSet];
-    const joined = [ids.shift()];
-    while (ids.length) {
-      let best = null;
-      joined.forEach((from) => {
-        ids.forEach((to, index) => {
-          const length = distance(from, to);
-          if (!best || length < best.length) best = { from, to, index, length };
-        });
-      });
-      joined.push(ids.splice(best.index, 1)[0]);
-      const key = [best.from, best.to].sort((a, b) => a - b).join('-');
-      if (!pairs.has(key)) pairs.set(key, [best.from, best.to, person]);
-    }
-  });
-
-  return [...pairs.values()];
-}
-
-function renderFloating() {
-  if (floatingView.hidden) return;
-
-  // The layout's width: the zoomable area's full width, less the stage's
-  // padding. The area's outer width is used, which scrollbars don't change.
-  floatingWidth = floatingViewport.getBoundingClientRect().width;
-  const width = floatingWidth - 2 * STAGE_PADDING;
-  const base = Math.min(150, width / 3.4); // a piece's size at 1x
-  const cell = base * 1.55;                // distance between grid points
-  const columns = Math.max(1, Math.floor(width / cell));
-  const left = (width - columns * cell) / 2;
-  const centres = new Map();
-  const sizes = new Map();
-
-  const tiles = pieces.map((piece, index) => {
-    const look = floatingLook(piece);
-    const size = base * look.scale;
-    const column = index % columns;
-    const row = Math.floor(index / columns);
-
-    // The grid point, nudged by up to 30% of the spacing, kept inside the edges.
-    const rawX = left + (column + 0.5) * cell + look.nudgeX * cell * 0.3;
-    const x = Math.min(Math.max(rawX, size / 2), width - size / 2);
-    const y = (row + 0.5) * cell + look.nudgeY * cell * 0.3;
-    centres.set(piece.id, { x, y });
-    sizes.set(piece.id, size);
-
-    const tile = document.createElement('button');
-    tile.type = 'button';
-    tile.className = 'floating-piece';
-    tile.style.setProperty('--size', `${size}px`); // the longer side; CSS fits the photo's shape to it
-    tile.style.setProperty('--layer', look.layer);
-    tile.title = `${piece.title} · ${formatNames(getPiecePeople(piece))}`;
-    tile.setAttribute('aria-label', `${tile.title}. Drag, or use the arrow keys, to move it.`);
-    tile.setAttribute('aria-haspopup', 'dialog');
-    makeDraggable(tile, piece, look, () => openPieceCard(piece)); // a click opens its card
-
-    const frame = document.createElement('span');
-    frame.className = 'piece-frame';
-    frame.classList.toggle('is-gift', giftIdeaIds.has(piece.id));
-    Object.entries(look.drift).forEach(([name, value]) => frame.style.setProperty(name, value));
-    const image = document.createElement('img');
-    fitToPhoto(image);
-    image.alt = '';
-    image.draggable = false; // so dragging moves the piece, not a copy of the image
-    frame.append(image, createBookmark());
-    tile.append(frame);
-    showPhoto(image, piece.id); // once in the piece, which takes the photo's shape
-    return tile;
-  });
-
-  // Move everything up so the highest piece sits at the top, and fit the
-  // height to the lowest piece.
-  const tops = pieces.map((piece) => centres.get(piece.id).y - sizes.get(piece.id) / 2);
-  const bottoms = pieces.map((piece) => centres.get(piece.id).y + sizes.get(piece.id) / 2);
-  const shift = Math.min(...tops);
-  centres.forEach((centre) => {
-    centre.y -= shift;
-  });
-
-  const height = Math.max(...bottoms) - shift;
-
-  // The area pieces can be moved around in is everything seen at the most
-  // zoomed-out view: 1 / MIN_ZOOM times the layout each way, with the layout
-  // in the middle. Its top edge is just below the header.
-  const worldWidth = width / MIN_ZOOM;
-  const worldHeight = height / MIN_ZOOM;
-  const offsetX = (worldWidth - width) / 2;
-  const offsetY = (worldHeight - height) / 2;
-  centres.forEach((centre) => {
-    centre.x += offsetX;
-    centre.y += offsetY;
-  });
-
-  floatingField.style.width = `${worldWidth}px`;
-  floatingField.style.height = `${worldHeight}px`;
-  floatingLines.setAttribute('width', worldWidth);
-  floatingLines.setAttribute('height', worldHeight);
-
-  floatingLayout = {
-    width: worldWidth, height: worldHeight, // the area pieces can be moved in
-    viewWidth: width, viewHeight: height,   // what's shown at 100%
-    centres, sizes, tiles: new Map(), lineEnds: new Map(),
-  };
-  applyZoom();
-  centreFloatingView();
-
-  // Put each piece where it was dragged to this visit (if anywhere), kept inside the area.
-  pieces.forEach((piece, index) => {
-    const look = floatingLook(piece);
-    const centre = centres.get(piece.id);
-    floatingLayout.tiles.set(piece.id, tiles[index]);
-    placeFloatingPiece(piece.id, centre.x + look.dragX, centre.y + look.dragY);
-  });
-
-  // Lines, remembering which end of each line belongs to which piece, so the
-  // ends can follow a piece being dragged.
-  floatingLines.replaceChildren(...floatingConnections(centres).map(([from, to, person]) => {
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    [[from, '1'], [to, '2']].forEach(([id, end]) => {
-      line.setAttribute(`x${end}`, centres.get(id).x);
-      line.setAttribute(`y${end}`, centres.get(id).y);
-      if (!floatingLayout.lineEnds.has(id)) floatingLayout.lineEnds.set(id, []);
-      floatingLayout.lineEnds.get(id).push({ line, end });
-    });
-    if (personColors.has(person)) line.style.stroke = personColors.get(person);
-    return line;
-  }));
-
-  floatingField.replaceChildren(floatingLines, ...tiles);
-  fitFloatingHeight();
-  bringPiecesIntoView();
-}
-
-// Moves a piece's centre to (x, y), kept inside the area that the most
-// zoomed-out view shows, along with the ends of its lines.
-function placeFloatingPiece(id, x, y) {
-  const { width, height, centres, sizes, tiles, lineEnds } = floatingLayout;
-  const half = sizes.get(id) / 2;
-  const centre = centres.get(id);
-  centre.x = Math.min(Math.max(x, half), width - half);
-  centre.y = Math.min(Math.max(y, half), height - half);
-
-  const tile = tiles.get(id);
-  tile.style.left = `${centre.x}px`; // the piece is centred on this point (see style.css)
-  tile.style.top = `${centre.y}px`;
-
-  (lineEnds.get(id) || []).forEach(({ line, end }) => {
-    line.setAttribute(`x${end}`, centre.x);
-    line.setAttribute(`y${end}`, centre.y);
-  });
-}
-
-// Moves a piece by a visitor's drag or arrow key, and remembers how far it has
-// moved from its random spot for the rest of the visit.
-function moveFloatingPiece(piece, look, x, y) {
-  const centre = floatingLayout.centres.get(piece.id);
-  const before = { x: centre.x, y: centre.y };
-  placeFloatingPiece(piece.id, x, y);
-  look.dragX += centre.x - before.x;
-  look.dragY += centre.y - before.y;
-}
-
-function bringToFront(tile, look) {
-  topLayer += 1;
-  look.layer = topLayer;
-  tile.style.setProperty('--layer', look.layer);
-}
-
-// Pressing and moving drags a piece; pressing without moving (or Enter) opens it.
-const DRAG_DISTANCE = 4; // pixels a press must move before it counts as a drag
-
-function makeDraggable(tile, piece, look, open) {
-  let start = null; // where the press began, and the piece's centre then
-  let dragged = false;
-
-  tile.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    const centre = floatingLayout.centres.get(piece.id);
-    start = { x: event.clientX, y: event.clientY, centreX: centre.x, centreY: centre.y };
-    dragged = false;
-    tile.setPointerCapture(event.pointerId);
-  });
-
-  tile.addEventListener('pointermove', (event) => {
-    if (!start) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    if (!dragged && Math.hypot(dx, dy) < DRAG_DISTANCE) return;
-    if (!dragged) {
-      dragged = true;
-      tile.classList.add('is-dragging');
-      bringToFront(tile, look);
-    }
-    // The pointer moves in screen pixels; the layout is drawn at the zoom.
-    moveFloatingPiece(piece, look, start.centreX + dx / floatingZoom, start.centreY + dy / floatingZoom);
-  });
-
-  const finish = () => {
-    // A piece dragged above or below the others makes the view taller to fit it.
-    if (start && dragged) {
-      fitFloatingHeight();
-      bringPiecesIntoView();
-    }
-    start = null;
-    tile.classList.remove('is-dragging');
-  };
-  tile.addEventListener('pointerup', finish);
-  tile.addEventListener('pointercancel', finish);
-
-  // The click that ends a drag doesn't open the piece.
-  tile.addEventListener('click', () => {
-    if (dragged) {
-      dragged = false;
-      return;
-    }
-    open();
-  });
-
-  // Arrow keys move a focused piece: 10px, or 40px with Shift.
-  const KEY_STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-  tile.addEventListener('keydown', (event) => {
-    const direction = KEY_STEPS[event.key];
-    if (!direction) return;
-    event.preventDefault();
-    const step = event.shiftKey ? 40 : 10;
-    const centre = floatingLayout.centres.get(piece.id);
-    bringToFront(tile, look);
-    moveFloatingPiece(piece, look, centre.x + direction[0] * step, centre.y + direction[1] * step);
-    fitFloatingHeight();
-    bringPiecesIntoView();
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Zooming the Mindscape: only the pieces and lines are scaled, so the page's
-// menus stay the same size. The buttons zoom around the middle of the view;
-// pinching a trackpad (or Ctrl/Cmd with the scroll wheel) zooms around the
-// pointer; + / - / 0 work too; on phones a slider pinned to the bottom of the
-// screen does the same. Except at the most zoomed-out view, the area scrolls,
-// and dragging its empty background moves around. The zoom lasts for the visit.
-
-const floatingViewport = document.getElementById('floating-viewport');
-const floatingStage = document.getElementById('floating-stage');
-const zoomOutButton = document.getElementById('zoom-out');
-const zoomInButton = document.getElementById('zoom-in');
-const zoomResetButton = document.getElementById('zoom-reset');
-const zoomSlider = document.getElementById('zoom-slider');
-const zoomSliderValue = document.getElementById('zoom-slider-value');
-const STAGE_PADDING = 16; // room for pieces drifting or growing past the edge
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 2.5;
-const ZOOM_STEP = 1.25;  // each button press or key
-let floatingZoom = 1;
-
-// Sizes the stage to the zoomed area and scales the field. The view's height
-// is set by fitFloatingHeight: closer in than 100% it scrolls.
-function applyZoom() {
-  if (!floatingLayout) return;
-  const { width, height } = floatingLayout;
-  floatingField.style.transform = `scale(${floatingZoom})`;
-  floatingStage.style.width = `${width * floatingZoom + 2 * STAGE_PADDING}px`;
-  floatingStage.style.height = `${height * floatingZoom + 2 * STAGE_PADDING}px`;
-  fitFloatingHeight();
-  floatingViewport.classList.toggle('can-pan', floatingZoom > MIN_ZOOM);
-
-  zoomResetButton.textContent = `${Math.round(floatingZoom * 100)}%`;
-  zoomSlider.value = Math.round(floatingZoom * 100);
-  zoomSliderValue.textContent = zoomResetButton.textContent;
-  zoomOutButton.disabled = floatingZoom <= MIN_ZOOM;
-  zoomInButton.disabled = floatingZoom >= MAX_ZOOM;
-}
-
-// The top and bottom of all the pieces, wherever they've been dragged, in the
-// area's own (100%) pixels.
-function floatingExtent() {
-  const { centres, sizes } = floatingLayout;
-  let top = Infinity;
-  let bottom = -Infinity;
-  centres.forEach((centre, id) => {
-    const half = sizes.get(id) / 2;
-    top = Math.min(top, centre.y - half);
-    bottom = Math.max(bottom, centre.y + half);
-  });
-  return { top, bottom };
-}
-
-// The view is tall enough for every piece, wherever pieces have been dragged:
-// at least the 100% layout's height, and taller when pieces reach further up
-// or down. Up to 100% zoom all the pieces fit; closer in, it keeps the 100%
-// height and scrolls.
-function fitFloatingHeight() {
-  if (!floatingLayout || floatingLayout.centres.size === 0) return;
-  const { top, bottom } = floatingExtent();
-  const piecesHeight = (bottom - top) * Math.min(floatingZoom, 1);
-  floatingViewport.style.height = `${Math.max(floatingLayout.viewHeight, piecesHeight) + 2 * STAGE_PADDING}px`;
-}
-
-// Up to 100% zoom, scrolls the view (as little as it can) so every piece is
-// in it, top to bottom.
-function bringPiecesIntoView() {
-  if (!floatingLayout || floatingLayout.centres.size === 0 || floatingZoom > 1) return;
-  const { top, bottom } = floatingExtent();
-  const fieldTop = floatingStage.offsetTop + STAGE_PADDING;
-  const highest = fieldTop + top * floatingZoom - STAGE_PADDING;    // the top piece's edge, with room
-  const lowest = fieldTop + bottom * floatingZoom + STAGE_PADDING - floatingViewport.clientHeight;
-  floatingViewport.scrollTop = Math.min(Math.max(floatingViewport.scrollTop, lowest), highest);
-}
-
-// Scrolls so the middle of the area (where the layout starts) is in the
-// middle of the view.
-function centreFloatingView() {
-  const { width, height } = floatingLayout;
-  floatingViewport.scrollLeft = (width / 2) * floatingZoom + STAGE_PADDING - floatingViewport.clientWidth / 2;
-  floatingViewport.scrollTop = (height / 2) * floatingZoom + STAGE_PADDING - floatingViewport.clientHeight / 2;
-}
-
-// Zooms to `zoom`, keeping the point under `anchor` (a pointer position on
-// screen, or the middle of the view) in the same place.
-function zoomTo(zoom, anchor) {
-  const next = Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM);
-  if (next === floatingZoom || !floatingLayout) return;
-
-  const box = floatingViewport.getBoundingClientRect();
-  const ax = anchor ? anchor.x - box.left : floatingViewport.clientWidth / 2;
-  const ay = anchor ? anchor.y - box.top : floatingViewport.clientHeight / 2;
-  const fieldLeft = floatingStage.offsetLeft + STAGE_PADDING;
-  const fieldTop = floatingStage.offsetTop + STAGE_PADDING;
-  const x = (floatingViewport.scrollLeft + ax - fieldLeft) / floatingZoom;
-  const y = (floatingViewport.scrollTop + ay - fieldTop) / floatingZoom;
-
-  floatingZoom = next;
-  applyZoom();
-  floatingViewport.scrollLeft = x * floatingZoom + floatingStage.offsetLeft + STAGE_PADDING - ax;
-  floatingViewport.scrollTop = y * floatingZoom + floatingStage.offsetTop + STAGE_PADDING - ay;
-  bringPiecesIntoView();
-}
-
-zoomInButton.addEventListener('click', () => zoomTo(floatingZoom * ZOOM_STEP));
-zoomOutButton.addEventListener('click', () => zoomTo(floatingZoom / ZOOM_STEP));
-zoomResetButton.addEventListener('click', () => zoomTo(1));
-
-// The phone slider zooms around the middle of the view, like the buttons.
-zoomSlider.addEventListener('input', () => zoomTo(zoomSlider.value / 100));
-
-// A trackpad pinch arrives as a wheel event with ctrlKey set. Without this,
-// the browser would zoom the whole page, menus and all.
-floatingViewport.addEventListener('wheel', (event) => {
-  if (!event.ctrlKey && !event.metaKey) return;
-  event.preventDefault();
-  zoomTo(floatingZoom * Math.exp(-event.deltaY * 0.01), { x: event.clientX, y: event.clientY });
-}, { passive: false });
-
-document.addEventListener('keydown', (event) => {
-  if (floatingView.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.target.closest('input, select, textarea')) return;
-  if (event.key === '+' || event.key === '=') zoomTo(floatingZoom * ZOOM_STEP);
-  if (event.key === '-' || event.key === '_') zoomTo(floatingZoom / ZOOM_STEP);
-  if (event.key === '0') zoomTo(1);
-});
-
-// Dragging the empty background moves around a zoomed-in view.
-let panStart = null;
-floatingViewport.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0 || event.target.closest('.floating-piece')) return;
-  panStart = { x: event.clientX, y: event.clientY, left: floatingViewport.scrollLeft, top: floatingViewport.scrollTop };
-  floatingViewport.setPointerCapture(event.pointerId);
-  floatingViewport.classList.add('is-panning');
-});
-floatingViewport.addEventListener('pointermove', (event) => {
-  if (!panStart) return;
-  floatingViewport.scrollLeft = panStart.left - (event.clientX - panStart.x);
-  floatingViewport.scrollTop = panStart.top - (event.clientY - panStart.y);
-});
-['pointerup', 'pointercancel'].forEach((type) => {
-  floatingViewport.addEventListener(type, () => {
-    panStart = null;
-    floatingViewport.classList.remove('is-panning');
-  });
-});
-
-// Lay the pieces out again when the space changes width, such as when the
-// window is resized or the people sidebar opens.
-new ResizeObserver(() => {
-  if (floatingViewport.getBoundingClientRect().width !== floatingWidth) renderFloating();
-}).observe(floatingViewport);
-
-// ---------------------------------------------------------------------------
-// Photo filter: a look for every piece's photo in the grid, carousel and
-// Mindscape, kept when switching views (and remembered by this browser).
+// Photo filter: a look for every piece's photo in the grid and carousel,
+// kept when switching views (and remembered by this browser).
 // - Vintage: a warm, faded film look, done with a CSS filter (style.css).
 // - Color Halftone: each photo redrawn as a fine texture of dots in the colors
 //   of the people tagged on it, bigger where the photo is darker. Each piece's

@@ -52,7 +52,6 @@
       <button type="button" data-view="grid" aria-pressed="true">Pieces of Us</button>
       <button type="button" data-view="carousel" aria-pressed="false">Looking Back</button>
       <button type="button" data-view="catalogue" aria-pressed="false">Albums</button>
-      <button type="button" data-view="floating" aria-pressed="false">Mindscape</button>
     </div>
 
     <!-- Order of the pieces (grid and carousel) -->
@@ -66,7 +65,7 @@
       </select>
     </div>
 
-    <!-- A look for every photo (grid, carousel and Mindscape) -->
+    <!-- A look for every photo (grid and carousel) -->
     <div id="photo-filter-control">
       <label for="photo-filter">Filter</label>
       <select id="photo-filter">
@@ -173,36 +172,7 @@
       <h1>Albums</h1>
       <ul id="bookshelf" class="bookshelf"></ul>
     </section>
-
-    <!-- Floating view: pieces scattered at random sizes, joined by lines where they share a person -->
-    <section id="floating-view" class="float-in" hidden>
-      <h1>Mindscape</h1>
-      <div class="zoom-controls" role="group" aria-label="Zoom">
-        <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
-        <button type="button" id="zoom-reset" aria-label="Reset zoom to 100%">100%</button>
-        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-      </div>
-      <!-- The zoomable area: the stage is sized to the zoomed pieces, so the
-           area can scroll; the field holds the pieces and lines at full size
-           and is scaled by the zoom -->
-      <div id="floating-viewport" class="floating-viewport">
-        <div id="floating-stage" class="floating-stage">
-          <div id="floating-field" class="floating-field">
-            <svg id="floating-lines" class="floating-lines" aria-hidden="true"></svg>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
-
-  <!-- On phones, while the Mindscape is open: a zoom slider pinned to the
-       bottom of the screen. It sits outside the Mindscape section so the
-       section's fade-in doesn't carry it up the page. -->
-  <div class="zoom-slider-bar" id="zoom-slider-bar" hidden>
-    <label for="zoom-slider">Zoom</label>
-    <input type="range" id="zoom-slider" min="50" max="250" step="5" value="100">
-    <output id="zoom-slider-value" for="zoom-slider">100%</output>
-  </div>
 
   <!-- A piece on its own, opened from the grid: a card over the dimmed page,
        with the photo, the people's colors, the date and title, and what the
