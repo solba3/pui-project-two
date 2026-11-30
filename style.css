@@ -840,7 +840,7 @@ label {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 2rem 1rem;
+  padding: 2rem 10rem;
   text-align: center;
   overflow-x: clip; /* keeps the carousel peeks from widening the page */
 }
@@ -940,13 +940,6 @@ label {
   gap: 1rem 2rem;
 }
 
-.people-toggle {
-  grid-column: 1;
-  justify-self: start;
-  position: relative;
-  z-index: 11; /* above the sidebar, which slides over it on narrow screens */
-}
-
 /* "Add a piece": a link that looks like every button, at the right end of
    the top row, with a plus after its text */
 .add-piece-link {
@@ -973,8 +966,7 @@ label {
   .archive-controls {
     grid-template-columns: 1fr 1fr;
   }
-
-  .people-toggle,
+  
   .add-piece-link {
     grid-row: 1;
   }
@@ -1540,7 +1532,7 @@ html:has(.piece-dialog[open]) {
   column-gap: calc(3rem * var(--scale));
   row-gap: calc(1rem * var(--scale));
   box-sizing: border-box;
-  width: min(calc(40rem * var(--scale)), calc(100vw - 2rem));
+  width: min(calc(30rem * var(--scale)), calc(100vw - 2rem));
   padding: calc(1.5rem * var(--scale)) calc(2rem * var(--scale)) calc(2rem * var(--scale)) calc(2.5rem * var(--scale));
   border-radius: calc(12px * var(--scale));
   background: #ffffff;
