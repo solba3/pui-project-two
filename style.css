@@ -58,6 +58,33 @@ button {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
+/* Dropdowns ("Order by", "Filter") look like the buttons too: white,
+   rounded, no border, a slight drop shadow, with a small arrow drawn in */
+select {
+  appearance: none;
+  padding: 0.7rem 2.1rem 0.7rem 1rem; /* room on the right for the arrow */
+  border: none;
+  border-radius: 6px;
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231c1c1c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0.85rem center / 0.65rem;
+  color: inherit;
+  font-family: Outfit, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.2;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+
+select:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+/* A little space between "Order by" or "Filter" and its dropdown */
+.archive-views label {
+  margin-right: 0.4rem;
+}
+
 /* Links that look like buttons ("Add a piece", "Back to all pieces") */
 .button-link {
   display: inline-block;
