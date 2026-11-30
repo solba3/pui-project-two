@@ -989,7 +989,7 @@ label {
   cursor: pointer;
 }
 
-/* Grid: pointing at a piece (or focusing it with the keyboard) lays a 25%
+/* Grid: pointing at a piece (or focusing it with the keyboard) lays a 45%
    white overlay over its photo */
 .piece-tile .piece-frame {
   /* the column's width for a wide or square photo; narrower for a tall one,
@@ -1004,7 +1004,7 @@ label {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.45);
   visibility: hidden;
   pointer-events: none;
 }
