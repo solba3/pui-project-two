@@ -774,16 +774,6 @@ function personColor(name) {
   return personColors.get(personKey(name)) || DEFAULT_COLOR;
 }
 
-// Black or white, whichever is easier to read on a color: the one with the
-// higher WCAG contrast ratio against it. contrastOnWhite gives the ratio with
-// white, (1 + 0.05) / (L + 0.05); with black it is (L + 0.05) / 0.05, which
-// is 21 divided by the ratio with white.
-function readableTextOn(color) {
-  const withWhite = contrastOnWhite(color);
-  const withBlack = 21 / withWhite;
-  return withBlack >= withWhite ? '#000000' : '#ffffff';
-}
-
 // Clicking outside the card (on the dimmed page, which belongs to the dialog
 // itself) or "Back to all pieces" closes it; so does Escape.
 pieceDialog.addEventListener('click', (event) => {

@@ -84,6 +84,17 @@ function contrastOnWhite(hex) {
 
 const isLowContrast = (color) => contrastOnWhite(color) < MIN_CONTRAST;
 
+// Black or white, whichever is easier to read on a color: the one with the
+// higher WCAG contrast ratio against it. contrastOnWhite gives the ratio with
+// white, (1 + 0.05) / (L + 0.05); with black it is (L + 0.05) / 0.05, which
+// is 21 divided by the ratio with white. (Used for the speech bubbles, the
+// album books and the name tags.)
+function readableTextOn(color) {
+  const withWhite = contrastOnWhite(color);
+  const withBlack = 21 / withWhite;
+  return withBlack >= withWhite ? '#000000' : '#ffffff';
+}
+
 // A "!" shown beside a color that is hard to read on white.
 function makeContrastAlert() {
   const alert = document.createElement('span');
