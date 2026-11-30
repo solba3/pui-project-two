@@ -805,7 +805,6 @@ label {
 
 .archive-page main {
   flex: 1;
-  padding-bottom: 4.5rem; /* room for "Add a piece" below the last pieces */
 }
 
 /* People sidebar: slides in from the left */
@@ -906,29 +905,40 @@ label {
   z-index: 11; /* above the sidebar, which slides over it on narrow screens */
 }
 
-/* "Add a piece": a link that looks like every button, pinned to the bottom
-   center of the window above the pieces (centred with auto margins, so the
-   float-in can move it) */
+/* "Add a piece": a link that looks like every button, at the right end of
+   the top row, with a plus after its text */
 .add-piece-link {
-  position: fixed;
-  z-index: 20; /* above the pieces and the people sidebar */
-  left: 0;
-  right: 0;
-  bottom: calc(1.5rem + env(safe-area-inset-bottom));
-  width: max-content;
-  margin: 0 auto;
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   white-space: nowrap;
 }
 
-/* Narrow screens: "Show people" on the first row, with the views and order
-   below */
+.add-piece-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* Narrow screens: "Show people" and "Add a piece" share the first row, with
+   the views and order below */
 @media (max-width: 899px) {
   .archive-controls {
     grid-template-columns: 1fr 1fr;
   }
 
-  .people-toggle {
+  .people-toggle,
+  .add-piece-link {
     grid-row: 1;
+  }
+
+  .add-piece-link {
+    grid-column: 2;
   }
 
   .archive-views {
@@ -1136,11 +1146,6 @@ label {
   }
 
   /* Pinned to the bottom of the screen while the Mindscape is open */
-  /* "Add a piece" sits just above the zoom slider while it shows */
-  body:has(.zoom-slider-bar:not([hidden])) .add-piece-link {
-    bottom: calc(4.75rem + env(safe-area-inset-bottom));
-  }
-
   .zoom-slider-bar:not([hidden]) {
     position: fixed;
     z-index: 5; /* under the people sidebar */
