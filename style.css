@@ -37,7 +37,7 @@ button {
   font-family: Outfit, sans-serif;
 }
 
-:where(button):not(:where(.piece-tile, .floating-piece, .stack-book, .piece-card-dot, .book, .name-toggle, .people-list button, .people-tags button)),
+:where(button):not(:where(.piece-tile, .floating-piece, .stack-book, .piece-card-dot, .book, .name-toggle, .people-list button, .people-tags button, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)),
 :where(.button-link) {
   padding: 0.7rem 1rem;
   border: none;
@@ -53,7 +53,7 @@ button {
 }
 
 /* Pointing at a button lifts its shadow a little */
-:where(button):not(:where(.piece-tile, .floating-piece, .stack-book, .piece-card-dot, .book, .name-toggle, .people-list button, .people-tags button)):hover,
+:where(button):not(:where(.piece-tile, .floating-piece, .stack-book, .piece-card-dot, .book, .name-toggle, .people-list button, .people-tags button, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)):hover,
 :where(.button-link):hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
@@ -98,7 +98,7 @@ label {
   font-family: Outfit, sans-serif;
 }
 
-/* Submission page: the postcard in the middle of the page, its content left-aligned */
+/* Submission page: the "add a piece" card in the middle of the page, its content left-aligned */
 .submit-page {
   font-family: Outfit, sans-serif;
   min-height: 100vh;
@@ -143,168 +143,462 @@ label {
   max-width: 64rem;
 }
 
-/* The form as a postcard: heading across the top, picture side on the left,
-   writing side on the right, divided by a thin line */
-.postcard {
+/* The "add a piece" card: the photo and its title on the left; who it's for,
+   when it was collected and a speech bubble for each person on the right;
+   the gift bookmark in the top right corner. It grows as people are added. */
+.add-card {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-areas:
-    "heading heading"
-    "picture writing";
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  column-gap: 2.5rem;
   margin-bottom: 1.25rem;
-  padding: 2rem 2.5rem 2.5rem;
+  padding: 2.25rem 2.5rem;
+  border-radius: 16px;
   background: #ffffff;
-  border-radius: 8px;
-  /* A soft drop shadow lifts the card off the page, in place of an outline */
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
 }
 
-.postcard h1 {
-  grid-area: heading;
-  margin: 0 0 1.75rem;
-  padding-right: 9rem; /* clear of the "Gift Idea?" box in the corner */
-}
-
-/* "Gift Idea?" in the card's top-right corner, sharing the heading's row */
-.postcard .gift-toggle {
-  grid-row: 1;
-  grid-column: 1 / -1;
-  justify-self: end;
-  align-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  cursor: pointer;
-}
-
-.postcard-picture {
-  grid-area: picture;
-  padding-right: 2.5rem;
-}
-
-.postcard-writing {
-  grid-area: writing;
-  padding-left: 2.5rem;
-  border-left: 1px solid #d4d4d4;
-}
-
-/* Each label sits above its field, with room between them */
-.postcard .field,
-.postcard .description-entry {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  margin-bottom: 1.5rem;
-}
-
-.postcard label {
-  margin-bottom: 0.6rem;
-}
-
-.postcard .field-hint {
-  margin: -0.25rem 0 0.6rem;
-}
-
-.postcard input[type="text"],
-.postcard input[type="date"],
-.postcard textarea {
-  width: 100%;
-}
-
-/* The picture: a framed space that the chosen image fills */
-.postcard-photo {
+/* The photo frame: dark and rounded, holding "Choose File" and its caption
+   until a photo is chosen; then it takes the photo's shape, never taller
+   than 26rem */
+.add-photo {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 4 / 3;
-  border: 1px dashed #b5b5b5;
-}
-
-.postcard-photo img {
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  height: auto;
-}
-
-/* Until an image is chosen, the frame shows only its caption */
-.postcard-photo img[hidden] {
-  display: none;
-}
-
-/* The preview opens the file chooser when clicked, with the "Choose File"
-   button below it */
-.postcard .postcard-photo {
-  margin-bottom: 0.75rem;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #1c1c1c;
+  color: #ffffff;
   cursor: pointer;
 }
 
-.photo-caption {
-  padding: 0 1rem;
-  color: GrayText;
-  text-align: center;
+.add-photo.has-photo {
+  width: min(100%, calc(26rem * var(--ratio, 1)));
+  aspect-ratio: var(--ratio, 1);
+  cursor: default;
 }
 
-.postcard-photo:has(img:not([hidden])) .photo-caption {
+.add-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.add-photo img[hidden],
+.add-photo-empty[hidden] {
   display: none;
 }
 
-/* While a file is dragged over the preview */
-.postcard-photo.is-drag-over {
-  border-style: solid;
-  border-color: currentColor;
-  background: #f5f5f5;
+.add-photo-empty {
+  text-align: center;
 }
 
-/* The people field, left-aligned and full width on the postcard */
-.postcard .people-field {
-  align-items: stretch;
+.add-photo-empty button {
+  color: #1c1c1c; /* the frame's text is white; the button's stays dark */
 }
 
-.postcard .people-tags {
-  justify-content: flex-start;
+.add-photo-caption {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 300;
 }
 
-.postcard .name-field {
-  flex: 1;
+/* While a file is dragged over the frame */
+.add-photo.is-drag-over {
+  outline: 3px dashed #ffffff;
+  outline-offset: -12px;
 }
 
-.postcard .name-field input {
+.add-photo-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.add-photo-actions[hidden] {
+  display: none;
+}
+
+/* The title: a large pill-shaped box under the photo */
+.add-title {
+  display: block;
   width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.45rem 1.4rem;
+  border: none;
+  border-radius: 999px;
+  background: #e4e4e4;
+  color: inherit;
+  font-family: Outfit, sans-serif;
+  font-size: 2rem;
+  font-weight: 300;
 }
 
-/* Narrow screens: the picture side above the writing side */
+.add-title::placeholder {
+  color: #1c1c1c;
+  opacity: 0.85;
+}
+
+.add-card-writing {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-right: 3rem; /* clear of the bookmark */
+}
+
+/* The gift bookmark: an outline that fills in when the piece is saved as a
+   gift idea */
+.gift-bookmark {
+  position: absolute;
+  top: 2.25rem;
+  right: 2.25rem;
+  width: 1.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.gift-bookmark svg {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: #1c1c1c;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  transition: fill 0.2s ease;
+}
+
+.gift-bookmark:hover svg {
+  fill: #e4e4e4;
+}
+
+.gift-bookmark[aria-pressed="true"] svg {
+  fill: #1c1c1c;
+}
+
+/* The small label beside the cursor over the bookmark */
+.cursor-label {
+  position: fixed;
+  z-index: 100;
+  padding: 0.3rem 0.55rem;
+  border-radius: 4px;
+  background: #1c1c1c;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.cursor-label[hidden] {
+  display: none;
+}
+
+/* "To:" and the name tags, in a light gray bar that grows onto more lines as
+   people are added, with "+" at its end */
+.to-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.4rem 0.45rem 0.4rem 0.9rem;
+  border-radius: 10px;
+  background: #e4e4e4;
+}
+
+.to-label {
+  margin-right: 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.name-tags {
+  display: contents;
+}
+
+/* A name tag: the name and a dot in the person's color. Clicking anywhere on
+   it opens it for editing, when it turns black. */
+.name-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.85rem;
+  padding: 0.2rem 0.35rem 0.2rem 0.8rem;
+  border: none;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1c1c1c;
+  font-family: Outfit, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.name-tag-dot {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); /* shows a white dot on white */
+}
+
+.name-tag.is-editing {
+  background: #1c1c1c;
+  color: #ffffff;
+  cursor: default;
+}
+
+.name-tag-input {
+  width: auto;
+  min-width: 3rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.name-tag-input::placeholder {
+  color: inherit;
+  opacity: 0.6;
+}
+
+/* The dot becomes a color picker while editing */
+.name-tag-color {
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.name-tag-color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.name-tag-color::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.name-tag-color::-moz-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.name-tag .contrast-alert {
+  margin: 0;
+}
+
+.name-tag-remove {
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.name-tag-remove:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* "+": a dark circle that adds a name tag */
+.add-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #4a4a4a;
+  cursor: pointer;
+}
+
+.add-name svg {
+  width: 1rem;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.add-name:hover {
+  background: #1c1c1c;
+}
+
+/* "Collected..." with month, day and year pills */
+.collected {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.collected legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.date-pickers {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.date-picker {
+  position: relative;
+}
+
+.date-input {
+  width: 100%;
+  padding: 0.3rem 0.6rem;
+  border: none;
+  border-radius: 999px;
+  background: #e4e4e4;
+  color: inherit;
+  font-family: Outfit, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.date-input::placeholder {
+  color: inherit;
+}
+
+.date-input:focus {
+  outline: 2px solid #1c1c1c;
+  outline-offset: 1px;
+  cursor: text;
+}
+
+.date-picker-month {
+  width: 7.5rem;
+}
+
+.date-picker-day {
+  width: 3.75rem;
+}
+
+.date-picker-year {
+  width: 4.75rem;
+}
+
+/* The list under a date box */
+.date-options {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  min-width: 100%;
+  max-height: 13rem;
+  margin: 0;
+  padding: 0.3rem;
+  overflow-y: auto;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  list-style: none;
+  text-align: left;
+}
+
+.date-options[hidden] {
+  display: none;
+}
+
+.date-options li {
+  padding: 0.35rem 0.6rem;
+  border-radius: 5px;
+  font-size: 0.9rem;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.date-options li:hover,
+.date-options li.is-active {
+  background: #e4e4e4;
+}
+
+.date-options li[aria-selected="true"] {
+  font-weight: 600;
+}
+
+/* The speech bubbles on this card hold a box to write in, with the same look
+   as on a piece's card */
+.speech-bubble textarea {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  resize: none;
+  outline: none;
+}
+
+.speech-bubble textarea::placeholder {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.speech-bubble:focus-within {
+  outline: 2px solid #1c1c1c;
+  outline-offset: 2px;
+}
+
+.add-card-submit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: auto;
+}
+
+#submit-status {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+/* Narrow screens: the photo and title, then the rest, one under another */
 @media (max-width: 760px) {
-  .postcard {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "gift"
-      "heading"
-      "picture"
-      "writing";
-    padding: 1.5rem;
+  .add-card {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.75rem;
+    padding: 3.75rem 1.25rem 1.5rem;
   }
 
-  /* Above the heading, still at the right */
-  .postcard .gift-toggle {
-    grid-area: gift;
-    margin-bottom: 0.75rem;
+  .gift-bookmark {
+    top: 1.25rem;
+    right: 1.25rem;
   }
 
-  .postcard h1 {
+  .add-card-writing {
     padding-right: 0;
   }
 
-  .postcard-picture {
-    padding-right: 0;
-  }
-
-  .postcard-writing {
-    margin-top: 1.5rem;
-    padding: 1.5rem 0 0;
-    border-left: none;
-    border-top: 1px solid #d4d4d4;
+  .add-title {
+    font-size: 1.6rem;
   }
 }
 
@@ -1168,13 +1462,6 @@ label {
   }
 }
 
-/* "Edit photo" on the submission card sits between the preview and the
-   "Choose File" button */
-.postcard .edit-photo-button {
-  align-self: flex-start;
-  margin-bottom: 0.75rem;
-}
-
 /* Editing a piece in the carousel */
 .edit-form {
   margin-top: 1.5rem;
@@ -1446,11 +1733,19 @@ html:has(.piece-dialog[open]) {
   gap: 1.25rem;
 }
 
+/* The bubbles on the "add a piece" card, one under another as on a piece's card */
+.speech-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
 .speech:nth-child(even) {
   margin-left: 2rem;
 }
 
 .speech-name {
+  display: block; /* a label on the "add a piece" card */
   margin: 0 0 0.4rem 0.2rem;
   font-size: 0.75rem;
   font-weight: 400;
