@@ -849,6 +849,13 @@ label {
   overflow-x: clip; /* keeps the carousel peeks from widening the page */
 }
 
+/* Phones: a narrow margin at the sides, so the page has room */
+@media (max-width: 600px) {
+  .archive-page {
+    padding: 2rem 1rem;
+  }
+}
+
 .archive-page main {
   flex: 1;
 }
