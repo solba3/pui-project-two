@@ -861,80 +861,79 @@ function renderCatalogue() {
 catalogueOrder.addEventListener('change', renderCatalogue);
 
 // ---------------------------------------------------------------------------
-// Editing: in the carousel, a piece's title, people and description can be
-// changed. The form takes the place of the text while it is open.
+// Editing: "Edit piece" on the main card opens the piece's card to edit, the
+// same card as adding a piece (piece-form.js), filled in with everything the
+// piece has: its photo, title, people and their colors, the date it was
+// collected, what it means to each person, and whether it's a gift idea. It
+// takes the place of the row of cards and the circles while it's open. "Save"
+// saves the changes; "Cancel" (or Escape) leaves them; "Delete" asks first.
+// "Edit photo" opens the photo editor and saves the edited photo right away.
 
-const editForm = document.getElementById('edit-form');
-const editTitle = document.getElementById('edit-title');
-const editStatus = document.getElementById('edit-status');
-const carouselText = ['carousel-stack']
-  .map((id) => document.getElementById(id));
+const editSlot = document.getElementById('edit-card');
+const carouselText = [carouselStage, document.getElementById('carousel-stack')];
 let editing = false;
-
-const editDescriptions = createDescriptionFields(document.getElementById('edit-descriptions'), {
-  idPrefix: 'edit-description',
-});
-const editPeople = createPeopleField(document.getElementById('edit-people'), {
-  inputId: 'edit-person',
-  onChange: updateEditDescriptions,
-});
-document.getElementById('edit-person').setAttribute('aria-describedby', 'edit-person-hint');
-
-// One box for each person tagged.
-function updateEditDescriptions() {
-  editDescriptions.update(editPeople.getNames(), editPeople.getTypedName());
-}
+let editCard = null; // the card being edited, while it's open
 
 function startEditing() {
   const piece = pieces[carouselIndex];
   if (!piece) return;
-
   editing = true;
-  editTitle.value = piece.title;
-  document.getElementById('edit-gift-idea').checked = giftIdeaIds.has(piece.id);
 
-  // Each person's box starts with what was written for them. Older pieces have
-  // one description for everyone, so each box starts with that.
+  // Each person's words start with what was written for them. Older pieces
+  // have one description for everyone, so each person starts with that.
   const people = getPiecePeople(piece);
-  const existing = {};
+  const words = {};
   getPieceDescriptions(piece).forEach(({ person, text }) => {
-    if (person) existing[person] = text;
-    else people.forEach((name) => { existing[name] = text; });
+    if (person) words[person] = text;
+    else people.forEach((name) => { words[name] = text; });
   });
-  editDescriptions.setDescriptions(existing);
 
-  editPeople.setSavedNames(getPeople().map((person) => person.name));
-  editPeople.setSavedColors(personColors);
-  editPeople.setNames(people);
-  editStatus.textContent = '';
+  editCard = createPieceForm({
+    mode: 'edit',
+    idPrefix: 'edit',
+    start: {
+      photoUrl: imageUrls.get(piece.id),
+      title: piece.title,
+      people: people.map((name) => ({ name, color: personColors.get(personKey(name)), text: words[name] || '' })),
+      dateCollected: collectedDate(piece),
+      giftIdea: giftIdeaIds.has(piece.id),
+    },
+    onSubmit: (values) => saveEdits(piece, values),
+    onCancel: () => {
+      stopEditing();
+      focusMainCard();
+    },
+    onDelete: () => deleteDialog.showModal(),
+    async onEditPhoto() {
+      const result = await openPhotoEditor(piece.originalImage || piece.image, piece.photoEdits || NO_PHOTO_EDITS);
+      if (!result) return null;
+      await savePhotoEdit(piece, result);
+      return imageUrls.get(piece.id);
+    },
+  });
 
+  editSlot.replaceChildren(editCard.element);
   carouselText.forEach((element) => {
     element.hidden = true;
   });
-  editForm.hidden = false;
-  editTitle.focus();
+  editSlot.hidden = false;
+  editCard.focus();
 }
 
 function stopEditing() {
   editing = false;
-  editForm.hidden = true;
+  editCard = null;
+  editSlot.hidden = true;
+  editSlot.replaceChildren();
   carouselText.forEach((element) => {
     element.hidden = false;
   });
+  layoutCarousel();
 }
 
-
-// "Edit photo" (below the photo while editing) opens the photo editor on the
-// piece's original photo with its saved settings, so a crop can be undone.
-// Apply saves the photo right away and every view shows it; the rest of the
-// form still saves with Save.
-document.getElementById('edit-photo').addEventListener('click', async () => {
-  const piece = pieces[carouselIndex];
-  if (!piece) return;
-  const result = await openPhotoEditor(piece.originalImage || piece.image, piece.photoEdits || NO_PHOTO_EDITS);
-  document.getElementById('edit-photo').focus();
-  if (result) await savePhotoEdit(piece, result);
-});
+const setEditStatus = (text) => {
+  if (editCard) editCard.setStatus(text);
+};
 
 // Saves a piece's edited photo, with the original and the settings kept so it
 // can be edited again from the original. Settings that change nothing put the
@@ -950,11 +949,11 @@ async function savePhotoEdit(piece, { edits, image }) {
     delete updated.photoEdits;
   }
 
-  editStatus.textContent = 'Saving the photo…';
+  setEditStatus('Saving the photo…');
   try {
     await updatePiece(updated);
   } catch (error) {
-    editStatus.textContent = "Sorry, the photo couldn't be saved. Please try again.";
+    setEditStatus("Sorry, the photo couldn't be saved. Please try again.");
     return;
   }
 
@@ -972,20 +971,14 @@ async function savePhotoEdit(piece, { edits, image }) {
   forgetHalftone(piece.id);
   refreshPhotos();
   if (photoFilter === 'halftone') makeMissingHalftones();
-  editStatus.textContent = 'Photo saved.';
+  setEditStatus('Photo saved.');
 }
-
-document.getElementById('edit-cancel').addEventListener('click', () => {
-  stopEditing();
-  focusMainCard();
-});
 
 // Deleting: "Delete" asks first in a pop-up. "Go back" (where focus starts, so
 // Enter can't delete by accident) or Escape returns to editing; "I'm sure"
 // removes the piece from the archive and from every view.
 const deleteDialog = document.getElementById('delete-dialog');
 
-document.getElementById('edit-delete').addEventListener('click', () => deleteDialog.showModal());
 document.getElementById('delete-cancel').addEventListener('click', () => deleteDialog.close());
 
 document.getElementById('delete-confirm').addEventListener('click', async () => {
@@ -994,7 +987,7 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
     await deletePiece(piece.id);
   } catch (error) {
     deleteDialog.close();
-    editStatus.textContent = 'Sorry, this piece could not be deleted. Please try again.';
+    setEditStatus('Sorry, this piece could not be deleted. Please try again.');
     return;
   }
 
@@ -1030,56 +1023,26 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
   focusMainCard();
 });
 
-editForm.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') {
-    stopEditing();
-    focusMainCard();
-  }
-});
-
-editForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-
-  // A name still being typed counts, as if Enter had been pressed.
-  editPeople.commitTyped();
-
-  const piece = pieces[carouselIndex];
-  const people = editPeople.getNames();
-  const giftIdea = document.getElementById('edit-gift-idea').checked;
-  const changes = {
-    title: editTitle.value.trim(),
-    people,
-    descriptions: editDescriptions.getDescriptions(people),
-  };
-
-  if (!changes.title || people.length === 0 || Object.values(changes.descriptions).some((text) => !text)) {
-    editStatus.textContent = 'Please fill in every field before saving.';
-    return;
-  }
-
+// Saves the edited card: title, people, their words and colors, the date and
+// whether it's a gift idea. Returns a message if it couldn't be saved.
+async function saveEdits(piece, { title, people, descriptions, colors, dateCollected, giftIdea }) {
+  const changes = { title, people, descriptions, dateCollected };
   // Saved pieces now keep a list of people with a description for each, so
   // the old single name and description go.
   const updated = { ...piece, ...changes };
   delete updated.person;
   delete updated.description;
-
-  editStatus.textContent = 'Saving…';
-  const colors = editPeople.getColors();
   try {
     await updatePiece(updated, { giftIdea });
     await savePersonColors(colors);
   } catch (error) {
-    editStatus.textContent = 'Sorry, the changes could not be saved. Please try again.';
-    return;
+    return 'Sorry, the changes could not be saved. Please try again.';
   }
 
   // The same object is in allPieces, so every view picks up the changes.
   Object.assign(piece, changes);
-  if (giftIdea) {
-    giftIdeaIds.add(piece.id);
-  } else {
-    giftIdeaIds.delete(piece.id);
-  }
+  if (giftIdea) giftIdeaIds.add(piece.id);
+  else giftIdeaIds.delete(piece.id);
   delete piece.person;
   delete piece.description;
   Object.entries(colors).forEach(([name, color]) => personColors.set(personKey(name), color));
@@ -1099,12 +1062,14 @@ editForm.addEventListener('submit', async (event) => {
   renderCarousel();
   renderCatalogue();
   updatePersonHeading();
+  updateViewButtons();
   focusMainCard();
 
   // Its people or their colors may have changed, so its halftone (and any
   // other piece sharing a recolored person) is made again.
   if (photoFilter === 'halftone') makeMissingHalftones();
-});
+  return '';
+}
 
 // ---------------------------------------------------------------------------
 // Photo filter: a look for every piece's photo in the grid and carousel,
