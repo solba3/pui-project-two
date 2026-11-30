@@ -817,7 +817,49 @@ function focusMainCard() {
 }
 
 // ---------------------------------------------------------------------------
-// Catalogue: a shelf of books, one album per person, A-Z or Z-A. A book is wider the
+// Ordering the albums by color: by hue around the color wheel (red, orange,
+// yellow, green, blue, then violet), then within each hue from lightest to
+// darkest. Colors with hardly any hue (black, white, greys, and anyone
+// without a color) come last, also lightest to darkest. Albums with the same
+// color stay in name order.
+const HUE_GROUPS = [ // [the hue (degrees) where each group starts, its name]
+  [0, 'red'], [15, 'orange'], [45, 'yellow'], [70, 'green'], [170, 'blue'], [260, 'violet'], [345, 'red'],
+];
+const NEUTRAL_SATURATION = 0.12; // below this a color counts as having no hue
+
+// A "#rrggbb" color's hue (0-360), saturation (0-1) and brightness: how light
+// it looks (its relative luminance, as used for contrast).
+function colorOrder(hex) {
+  const [r, g, b] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const lightness = (max + min) / 2;
+  const chroma = max - min;
+  const saturation = chroma === 0 ? 0 : chroma / (1 - Math.abs(2 * lightness - 1));
+  let hue = 0;
+  if (chroma) {
+    if (max === r) hue = 60 * (((g - b) / chroma) % 6);
+    else if (max === g) hue = 60 * ((b - r) / chroma + 2);
+    else hue = 60 * ((r - g) / chroma + 4);
+  }
+  hue = (hue + 360) % 360;
+  const group = saturation < NEUTRAL_SATURATION
+    ? HUE_GROUPS.length // neutrals last
+    : ['red', 'orange', 'yellow', 'green', 'blue', 'violet'].indexOf(
+      HUE_GROUPS.filter(([start]) => hue >= start).pop()[1]);
+  return { group, brightness: 1.05 / contrastOnWhite(hex) - 0.05 };
+}
+
+// Sorts people (already A-Z) by their album's color, in place.
+function sortByColor(people) {
+  const order = new Map(people.map((person) => [person, colorOrder(personColor(person.name))]));
+  people.sort((a, b) => order.get(a).group - order.get(b).group
+    || order.get(b).brightness - order.get(a).brightness);
+  return people;
+}
+
+// ---------------------------------------------------------------------------
+// Catalogue: a shelf of books, one album per person, A-Z, Z-A or by color. A book is wider the
 // more pieces its person has, and opening it shows their pieces in the grid.
 
 const bookshelf = document.getElementById('bookshelf');
@@ -826,6 +868,7 @@ const catalogueOrder = document.getElementById('catalogue-order');
 function renderCatalogue() {
   const people = getPeople(); // A-Z
   if (catalogueOrder.value === 'za') people.reverse();
+  if (catalogueOrder.value === 'color') sortByColor(people);
 
   bookshelf.replaceChildren(...people.map((person) => {
     const item = document.createElement('li');
