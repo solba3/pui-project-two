@@ -22,8 +22,9 @@
        - a layer blur of 2.5 (Figma's blur is twice the CSS radius, so a
          1.25px blur), its soft edges filled back in so the photo keeps
          clean edges;
-       - monochrome noise, 1px grains at 50% opacity, laid over the blurred
-         photo so the grain stays crisp. -->
+       - monochrome noise, 1px grains at 25% opacity and 50% density (about
+         half the pixels get a grain), laid over the blurred photo so the
+         grain stays crisp. -->
   <svg class="svg-filters" aria-hidden="true" focusable="false">
     <filter id="disposable-film" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
       <feComponentTransfer result="curved">
@@ -36,11 +37,22 @@
       <feComponentTransfer in="blurred" result="soft">
         <feFuncA type="table" tableValues="1 1"/>
       </feComponentTransfer>
-      <feTurbulence type="fractalNoise" baseFrequency="1" numOctaves="1" seed="7" result="noise"/>
+      <!-- Just under 1 per pixel: grains about a pixel across (at exactly 1 the
+           noise samples fall on its flat points and the grain vanishes) -->
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="7" result="noise"/>
       <!-- Gray grains, their contrast stretched (the raw noise stays close
-           to middle gray) so they read as Figma's noise does, at 50% -->
-      <feColorMatrix in="noise" type="matrix" result="grain"
-        values="1 1 1 0 -1  1 1 1 0 -1  1 1 1 0 -1  0 0 0 0 0.5"/>
+           to middle gray) so they read as Figma's noise does, at 25% -->
+      <feColorMatrix in="noise" type="matrix" result="grains"
+        values="1 1 1 0 -1  1 1 1 0 -1  1 1 1 0 -1  0 0 0 0 0.25"/>
+      <!-- Density 50%: a second noise, cut at its middle, keeps the grains
+           on about half the pixels and leaves the rest clear -->
+      <feTurbulence type="fractalNoise" baseFrequency="0.93" numOctaves="1" seed="23" result="spread"/>
+      <feColorMatrix in="spread" type="matrix" result="spreadAlpha"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0"/>
+      <feComponentTransfer in="spreadAlpha" result="mask">
+        <feFuncA type="discrete" tableValues="0 1"/>
+      </feComponentTransfer>
+      <feComposite in="grains" in2="mask" operator="in" result="grain"/>
       <feBlend in="grain" in2="soft" mode="overlay" result="grainy"/>
       <feComposite in="grainy" in2="SourceGraphic" operator="in"/>
     </filter>
