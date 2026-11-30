@@ -1,5 +1,5 @@
-// A field for tagging one or more people, used on the submission form and
-// when editing a piece in the archive.
+// A field for tagging one or more people, used when editing a piece in
+// Looking Back. (The "add a piece" card has its own name tags, in submit.js.)
 //
 // - Each chosen person shows as a tag with a button to remove it.
 // - Typing previews, in grey, the first saved name (A-Z) starting with what
@@ -67,11 +67,7 @@ function peopleDots(names, colors) {
 
 const DEFAULT_COLOR = '#000000';
 
-// ---- Contrast against the white page ----
-// WCAG's lowest level with a rule for text contrast is AA, which asks for at
-// least 4.5:1 for normal-size text (Level A itself has no contrast rule).
-const MIN_CONTRAST = 4.5;
-
+// ---- Contrast ----
 // How much a "#rrggbb" color stands out against white, from 1 (none) to 21.
 function contrastOnWhite(hex) {
   const channel = (start) => {
@@ -82,8 +78,6 @@ function contrastOnWhite(hex) {
   return 1.05 / (luminance + 0.05);
 }
 
-const isLowContrast = (color) => contrastOnWhite(color) < MIN_CONTRAST;
-
 // Black or white, whichever is easier to read on a color: the one with the
 // higher WCAG contrast ratio against it. contrastOnWhite gives the ratio with
 // white, (1 + 0.05) / (L + 0.05); with black it is (L + 0.05) / 0.05, which
@@ -93,26 +87,6 @@ function readableTextOn(color) {
   const withWhite = contrastOnWhite(color);
   const withBlack = 21 / withWhite;
   return withBlack >= withWhite ? '#000000' : '#ffffff';
-}
-
-// A "!" shown beside a color that is hard to read on white.
-function makeContrastAlert() {
-  const alert = document.createElement('span');
-  alert.className = 'contrast-alert';
-  alert.setAttribute('role', 'img');
-  alert.textContent = '!';
-  alert.hidden = true;
-  return alert;
-}
-
-function updateContrastAlert(alert, color) {
-  const ratio = contrastOnWhite(color);
-  alert.hidden = ratio >= MIN_CONTRAST;
-  // Rounded down, so a color just under the line never reads as meeting it.
-  const shown = (Math.floor(ratio * 100) / 100).toFixed(2);
-  const message = `Low contrast: this color is hard to read on white (${shown}:1; WCAG AA needs at least ${MIN_CONTRAST}:1)`;
-  alert.setAttribute('aria-label', message);
-  alert.title = message;
 }
 
 function createPeopleField(root, { inputId, onChange = () => {} }) {
@@ -133,10 +107,6 @@ function createPeopleField(root, { inputId, onChange = () => {} }) {
       <input type="color" class="name-color" value="${DEFAULT_COLOR}"
         aria-label="Color for this person" title="Choose a color for this person">
     </div>`;
-
-  // The "!" beside the picker when its color is hard to read on white.
-  const pickerAlert = makeContrastAlert();
-  root.querySelector('.name-row').append(pickerAlert);
 
   const tagList = root.querySelector('.people-tags');
   const input = root.querySelector('input');
@@ -173,14 +143,12 @@ function createPeopleField(root, { inputId, onChange = () => {} }) {
   function syncPicker() {
     const typed = input.value.trim();
     picker.value = (typed && knownColor(typed)) || draftColor;
-    updatePickerAlert();
+    labelPicker();
   }
 
-  function updatePickerAlert() {
+  function labelPicker() {
     const typed = input.value.trim();
-    const warning = isLowContrast(picker.value) ? ' (low contrast on white)' : '';
-    picker.setAttribute('aria-label', `Color for ${typed || 'this person'}${warning}`);
-    updateContrastAlert(pickerAlert, picker.value);
+    picker.setAttribute('aria-label', `Color for ${typed || 'this person'}`);
   }
 
   picker.addEventListener('input', () => {
@@ -190,7 +158,7 @@ function createPeopleField(root, { inputId, onChange = () => {} }) {
     } else {
       draftColor = picker.value; // for the new name being typed
     }
-    updatePickerAlert();
+    labelPicker();
     renderTags();
     renderOptions();
   });
@@ -211,13 +179,10 @@ function createPeopleField(root, { inputId, onChange = () => {} }) {
       swatch.value = colorFor(name);
       swatch.setAttribute('aria-label', `Color for ${name}`);
       swatch.title = `Color for ${name}`;
-      const alert = makeContrastAlert();
-      updateContrastAlert(alert, swatch.value);
 
       swatch.addEventListener('input', () => {
         chosenColors.set(name.toLowerCase(), swatch.value);
         label.style.color = swatch.value;
-        updateContrastAlert(alert, swatch.value);
         renderOptions();
         syncPicker();
       });
@@ -232,7 +197,7 @@ function createPeopleField(root, { inputId, onChange = () => {} }) {
         input.focus();
       });
 
-      tag.append(swatch, label, alert, remove);
+      tag.append(swatch, label, remove);
       return tag;
     }));
     tagList.hidden = chosen.length === 0;
