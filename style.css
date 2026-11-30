@@ -1345,12 +1345,10 @@ label {
    of the main card's circles (--scale, set by gallery.js). The circles slide
    through a window (moved by gallery.js as the cards scroll) so the current
    piece's circle stays in the middle, grown to twice its size (by --lift,
-   from 0 to 1) under its title and above its date. The window's ends fade
-   out. */
+   from 0 to 1). The window's ends fade out. */
 .carousel-stack {
   position: relative;
   margin: 1.5rem auto 1.25rem;
-  padding: 2.75rem 0 1.75rem; /* room for the title above and date below */
 }
 
 .stack-window {
@@ -1385,31 +1383,6 @@ label {
 /* Pointing at a circle grows it a little, to show it can be chosen */
 .stack-book:hover {
   --hover: 0.3;
-}
-
-/* The title and date stay in the middle, over and under the current circle */
-.stack-title,
-.stack-date {
-  position: absolute;
-  left: 50%;
-  max-width: calc(100% - 2rem);
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis; /* a very long title ends in "…" */
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
-.stack-title {
-  top: 0;
-  font-size: 24px;
-  font-weight: 400;
-}
-
-.stack-date {
-  bottom: 0;
-  font-size: 16px;
-  font-weight: 200;
 }
 
 /* One description box per tagged person, on both forms */

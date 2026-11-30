@@ -162,12 +162,8 @@ function renderCarousel() {
   layoutCarousel();
 }
 
-// The title and date of the piece in the middle, shown with its book in the
-// stack below.
+// Marks the circle of the piece in the middle as the current one.
 function renderCarouselText() {
-  const piece = pieces[carouselIndex];
-  stackTitle.textContent = piece.title;
-  stackDate.textContent = formatShortDate(collectedDate(piece));
   stackBooks.querySelectorAll('.stack-book').forEach((book, index) => {
     if (index === carouselIndex) book.setAttribute('aria-current', 'true');
     else book.removeAttribute('aria-current');
@@ -178,11 +174,9 @@ function renderCarouselText() {
 // circles), side by side in the carousel's order, colored by the person it's
 // tagged with (a blend from top to bottom when there are several). The stack
 // slides with the scrolling so the circle of the piece being looked at stays
-// in the middle, twice the size of the rest, with the piece's title above it
-// and the date it was collected below. Clicking a circle moves to its piece.
+// in the middle, twice the size of the rest. Clicking a circle moves to its
+// piece.
 const stackBooks = document.getElementById('stack-books');
-const stackTitle = document.getElementById('stack-title');
-const stackDate = document.getElementById('stack-date');
 
 function renderStack() {
   stackBooks.replaceChildren(...pieces.map((piece, index) => {
