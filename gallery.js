@@ -739,7 +739,45 @@ function openPieceCard(piece) {
     }));
 
   pieceDialog.showModal();
+  fitPieceCard();
 }
+
+// The card's largest size (times the original), and the share of the
+// window's height it may take: 15% is left clear above it and below it.
+const CARD_SCALE = 1.5;
+const CARD_HEIGHT_SHARE = 0.7;
+const sideBySideCard = window.matchMedia('(min-width: 761px)');
+
+// Where the photo sits beside the bubbles, the card is shrunk (everything on
+// it together, through --scale) until it fits the middle 70% of the window's
+// height, then placed 15% from the top, or centred if it's shorter. Stacked
+// in one column (narrow screens and phones), it keeps its size and the
+// dialog scrolls.
+function fitPieceCard() {
+  if (!pieceDialog.open) return;
+  if (!sideBySideCard.matches) {
+    pieceDialog.style.removeProperty('--scale');
+    pieceDialog.style.marginTop = '';
+    return;
+  }
+  const card = pieceDialog.querySelector('.piece-card');
+  const room = window.innerHeight * CARD_HEIGHT_SHARE;
+  let scale = CARD_SCALE;
+  pieceDialog.style.setProperty('--scale', scale);
+  let height = card.getBoundingClientRect().height;
+  // Its height follows the scale closely, so a few steps settle it.
+  for (let step = 0; step < 4 && height > room + 0.5; step += 1) {
+    scale *= room / height;
+    pieceDialog.style.setProperty('--scale', scale);
+    height = card.getBoundingClientRect().height;
+  }
+  const clear = window.innerHeight * (1 - CARD_HEIGHT_SHARE) / 2;
+  pieceDialog.style.marginTop = `${Math.max(clear, (window.innerHeight - height) / 2)}px`;
+}
+
+// Fitted again once the photo's shape is known, and when the window changes.
+pieceCardImage.addEventListener('load', fitPieceCard);
+window.addEventListener('resize', fitPieceCard);
 
 // A person's color, or black for anyone without one.
 function personColor(name) {

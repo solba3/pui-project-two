@@ -1428,7 +1428,7 @@ label {
 .piece-dialog {
   max-width: none;
   max-height: 100dvh;
-  padding: 1rem;
+  padding: 0 1rem 1rem; /* its distance from the top is set by gallery.js */
   border: none;
   background: none;
   color: inherit;
@@ -1447,8 +1447,10 @@ html:has(.piece-dialog[open]) {
 }
 
 /* The card's size: every size, gap and margin on it is multiplied by --scale,
-   so it can grow while keeping its proportions (1.5 times the original; phones
-   keep the original size) */
+   so it can grow or shrink while keeping its proportions. It is at most 1.5
+   times the original; gallery.js makes it smaller when needed to keep it
+   within the middle 70% of the window's height. Phones keep the original
+   size. */
 .piece-dialog {
   --scale: 1.5;
 }
@@ -1461,7 +1463,7 @@ html:has(.piece-dialog[open]) {
   column-gap: calc(3rem * var(--scale));
   row-gap: calc(1rem * var(--scale));
   box-sizing: border-box;
-  width: min(calc(30rem * var(--scale)), calc(100vw - 2rem));
+  width: min(calc(35rem * var(--scale)), calc(100vw - 2rem));
   padding: calc(1.5rem * var(--scale)) calc(2rem * var(--scale)) calc(2rem * var(--scale)) calc(2.5rem * var(--scale));
   border-radius: calc(12px * var(--scale));
   background: #ffffff;
@@ -1618,6 +1620,11 @@ html:has(.piece-dialog[open]) {
 /* Medium screens: the card's contents one under another, so the bubbles
    aren't squeezed beside the photo */
 @media (max-width: 760px) {
+  /* Here the card isn't fitted to the window's height; the dialog scrolls */
+  .piece-dialog {
+    padding-top: 1rem;
+  }
+
   .piece-card {
     grid-template-columns: minmax(0, 1fr);
   }
