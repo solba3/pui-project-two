@@ -1047,12 +1047,11 @@ label {
 /* Catalogue view: books in rows, like spines on a shelf */
 .bookshelf {
   list-style: none;
-  max-width: 60rem;
-  margin: 0 auto;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start; /* from the left, under the heading, like the grid */
   align-items: flex-end;
   gap: 2.5rem 0.5rem;
 }
