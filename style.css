@@ -7,11 +7,9 @@
 
 /* <weight>: use a value from 100 to 900 */
 
-/* The grain the whole site sits on: a web-sized copy of
-   images/grain-texture.jpeg, fixed to the window so it stays put while the
-   page scrolls, over its average color while it loads */
+/* The plain, near-white background the whole site sits on */
 :root {
-  --paper: #e6e2db url("images/grain-texture-web.jpg") center / cover fixed;
+  --paper: #fafafa;
 }
 
 body {
@@ -813,6 +811,17 @@ label {
   background: currentColor;
 }
 
+/* A person's name in black, followed by a dot in their color (the people
+   list, and the line above a person's pieces) */
+.name-with-dot {
+  color: #000000;
+}
+
+.name-with-dot .person-dot {
+  width: 0.55em;
+  height: 0.55em;
+}
+
 /* People's names, and the "and" and commas joining a list of them */
 .person-name,
 .people-names {
@@ -846,7 +855,7 @@ label {
   padding: 4rem 1rem 1rem; /* room at the top for the toggle button */
   overflow-y: auto;
   text-align: left;
-  background: var(--paper); /* the same grain, lined up with the page's */
+  background: var(--paper); /* the same as the page's */
   border-right: 1px solid #ccc;
   /* Hidden off to the left; visibility keeps its buttons out of the tab order */
   transform: translateX(-100%);
