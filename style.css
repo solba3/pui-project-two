@@ -354,14 +354,20 @@ label {
 }
 
 .name-tag-input {
-  width: auto;
-  min-width: 3rem;
+  /* as wide as its text (set by submit.js) */
   padding: 0;
   border: none;
   background: none;
   color: inherit;
   font: inherit;
   outline: none;
+}
+
+/* Saved names are suggested as the name is typed; the browser's arrow for
+   them is hidden, as it would crowd the tag */
+.name-tag-input::-webkit-calendar-picker-indicator,
+.name-tag-input::-webkit-list-button {
+  display: none !important;
 }
 
 .name-tag-input::placeholder {

@@ -191,6 +191,20 @@ getPersonColors()
     // Without saved colors, everyone starts black.
   });
 
+// A tag's name box is exactly as wide as what's typed in it, or as "name"
+// when it's empty, measured in its own font, so nothing is cut off.
+const measureCanvas = document.createElement('canvas').getContext('2d');
+function fitNameBox(input) {
+  const style = getComputedStyle(input);
+  measureCanvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  const width = Math.max(
+    measureCanvas.measureText(input.value).width,
+    measureCanvas.measureText(input.placeholder).width,
+  );
+  input.style.width = `${Math.ceil(width) + 3}px`; // a little room for the caret
+}
+document.fonts?.ready.then(() => document.querySelectorAll('.name-tag-input').forEach(fitNameBox));
+
 const savedSpelling = (name) => savedNames.find((saved) => personKey(saved) === personKey(name));
 const personKey = (name) => name.toLowerCase();
 
@@ -233,10 +247,8 @@ function tagEditor(tag) {
   input.setAttribute('list', 'saved-people');
   input.setAttribute('aria-label', 'Name');
   input.autocomplete = 'off';
-  const fitInput = () => {
-    input.size = Math.max(4, input.value.length + 1);
-  };
-  fitInput();
+  const fitInput = () => fitNameBox(input);
+  requestAnimationFrame(fitInput); // once it's on the page, with its font
 
   const picker = document.createElement('input');
   picker.type = 'color';
