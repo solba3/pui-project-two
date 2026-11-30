@@ -1292,15 +1292,20 @@ label {
 }
 
 /* Carousel view */
-/* The pieces in a row, moved, sized and faded by gallery.js as the row
+/* The cards in a row, moved, sized and faded by gallery.js as the row
    scrolls. Scrolling or swiping up and down here moves through them, so the
-   browser leaves vertical touch gestures to the page's code. --main is the
-   main piece's longer side; the row is that tall, so the text below stays
-   put whatever the photo's shape. */
+   browser leaves vertical touch gestures to the page's code. Its height is
+   set by gallery.js (fixed on wider screens, so the circles below stay put;
+   the main card's height on narrow ones). */
 .carousel {
-  --main: min(420px, 50vw);
   position: relative;
-  height: var(--main);
+  /* The full width of the window (past the page's side margins), so the
+     cards beside the main one can show to the window's edges, and no
+     further; the main card is in the window's middle */
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  overflow: clip;
+  min-height: 12rem;
   touch-action: pan-x;
 }
 
@@ -1309,34 +1314,39 @@ label {
   inset: 0;
 }
 
-/* Each piece is centred in the row, at the main size in its photo's shape
-   (gallery.js shrinks and moves it from there) */
+/* Each card is centred in the row (the middle of the window), at its own
+   --scale (gallery.js fits it to the row and shrinks and moves it from there) */
 .carousel-slide {
+  --scale: 1;
   position: absolute;
   left: 50%;
   top: 50%;
-  width: calc(var(--main) * min(1, var(--ratio, 1)));
   transform: translate(-50%, -50%);
   will-change: transform, opacity;
-  cursor: pointer;
   user-select: none;
 }
 
-.carousel-slide.is-main {
-  cursor: default;
+/* A card on the page, lifted off it by a soft shadow */
+.carousel-slide .piece-card {
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
 }
 
-/* Narrow screens: a bigger main picture (smaller peeks are set in gallery.js) */
-@media (max-width: 600px) {
-  .carousel {
-    --main: 56vw;
-  }
+/* A card beside the main one is a single target: clicking anywhere on it
+   moves to it */
+.carousel-slide:not(.is-main) {
+  cursor: pointer;
 }
 
-/* The stack below the pieces: a thin book for every piece, side by side. The
-   books slide through a window (moved by gallery.js as the pieces scroll) so
-   the current piece's book stays in the middle, lifted (by --lift, from 0 to
-   1) under its title and above its date. The window's ends fade out. */
+.carousel-slide:not(.is-main) * {
+  pointer-events: none;
+}
+
+/* The stack below the cards: a circle for every piece, side by side, the size
+   of the main card's circles (--scale, set by gallery.js). The circles slide
+   through a window (moved by gallery.js as the cards scroll) so the current
+   piece's circle stays in the middle, grown to twice its size (by --lift,
+   from 0 to 1) under its title and above its date. The window's ends fade
+   out. */
 .carousel-stack {
   position: relative;
   margin: 1.5rem auto 1.25rem;
@@ -1346,37 +1356,38 @@ label {
 .stack-window {
   width: min(100%, 36rem);
   margin: 0 auto;
-  padding-top: 12px; /* room for a book to lift into */
+  padding: 0.7rem 0; /* room for a circle to grow into (up to 1.25rem across, doubled) */
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
 }
 
 .stack-books {
+  --scale: 1; /* the main card's scale, set by gallery.js */
   display: flex;
-  align-items: flex-end;
-  gap: 4px;
+  align-items: center;
+  gap: calc(0.75rem * var(--scale)); /* room for the current circle at twice its size */
   width: max-content;
 }
 
 .stack-book {
   flex: none;
-  width: 10px;
-  height: 44px;
+  width: calc(1rem * var(--scale));
+  height: calc(1rem * var(--scale));
   padding: 0;
   border: none;
-  border-radius: 2px;
-  color: inherit; /* a book whose person has no color takes the text color */
+  border-radius: 50%;
+  color: inherit; /* a circle whose person has no color takes the text color */
   cursor: pointer;
-  transform: translateY(calc(max(var(--lift, 0), var(--hover, 0)) * -12px));
+  transform: scale(calc(1 + max(var(--lift, 0), var(--hover, 0))));
 }
 
-/* Pointing at a book lifts it a little, to show it can be chosen */
+/* Pointing at a circle grows it a little, to show it can be chosen */
 .stack-book:hover {
-  --hover: 0.35;
+  --hover: 0.3;
 }
 
-/* The title and date stay in the middle, over and under the current book */
+/* The title and date stay in the middle, over and under the current circle */
 .stack-title,
 .stack-date {
   position: absolute;
@@ -1435,39 +1446,9 @@ label {
   border: 0;
 }
 
-/* A piece's card, opened from the grid: a white card over the page, which is
-   dimmed by 25% behind it. The dialog itself is see-through, holding the card
-   and the "Back to all pieces" button below it; clicking anywhere outside the
-   card closes it. */
-.piece-dialog {
-  max-width: none;
-  max-height: 100dvh;
-  padding: 0 1rem 1rem; /* its distance from the top is set by gallery.js */
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left; /* "Back to all pieces" lines up with the card's left edge */
-  overflow: auto;
-}
-
-.piece-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.25);
-}
-
-/* The page behind stays put while the card is open */
-html:has(.piece-dialog[open]) {
-  overflow: hidden;
-}
-
-/* The card's size: every size, gap and margin on it is multiplied by --scale,
-   so it can grow or shrink while keeping its proportions. It is at most 1.5
-   times the original; gallery.js makes it smaller when needed to keep it
-   within the middle 70% of the window's height. Phones keep the original
-   size. */
-.piece-dialog {
-  --scale: 1.5;
-}
+/* A piece's card (in Looking Back): every size, gap and margin on it is
+   multiplied by --scale (set on its slide by gallery.js), so it can grow or
+   shrink while keeping its proportions. */
 
 /* The photo on the left with its people, date and title below; the speech
    bubbles on the right, level with the photo */
@@ -1637,20 +1618,9 @@ html:has(.piece-dialog[open]) {
   font-size: calc(0.7rem * var(--edit-scale));
 }
 
-/* "Back to all pieces" keeps every button's size; the space above it
-   follows the card's scale */
-.piece-card-back {
-  margin-top: calc(0.9rem * var(--scale));
-}
-
 /* Medium screens: the card's contents one under another, so the bubbles
    aren't squeezed beside the photo */
 @media (max-width: 760px) {
-  /* Here the card isn't fitted to the window's height; the dialog scrolls */
-  .piece-dialog {
-    padding-top: 1rem;
-  }
-
   .piece-card {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1662,12 +1632,8 @@ html:has(.piece-dialog[open]) {
   }
 }
 
-/* Phones: the card at its original size */
+/* Phones: a little less padding on the card */
 @media (max-width: 600px) {
-  .piece-dialog {
-    --scale: 1;
-  }
-
   .piece-card {
     padding: 1.25rem 1.25rem 1.75rem;
   }

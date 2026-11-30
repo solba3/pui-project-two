@@ -94,12 +94,14 @@ function renderGrid() {
   pieces.forEach((piece, index) => {
     const item = document.createElement('li');
 
-    // Selecting a piece opens it on its own card, over the grid.
+    // Selecting a piece opens it in Looking Back.
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'piece-tile';
-    tile.setAttribute('aria-haspopup', 'dialog');
-    tile.addEventListener('click', () => openPieceCard(piece));
+    tile.addEventListener('click', () => {
+      carouselIndex = index;
+      showView('carousel');
+    });
 
     const frame = document.createElement('span');
     frame.className = 'piece-frame';
@@ -130,13 +132,15 @@ function renderGrid() {
   });
 }
 
-// Looking Back: the pieces sit in a row that moves with the scrolling as it
-// happens. carouselPosition is where the row is, counted in pieces (a
-// fraction while it moves). The piece nearest the middle is the main one, at
-// full size; the others shrink and fade the farther they are from it. When the
-// scrolling stops, the row glides onto the nearest piece. The row wraps
-// around, so every whole number is a place in it, showing piece (place mod
-// the number of pieces).
+// Looking Back: each piece as its card (the same card as a piece's own
+// view: photo, people's circles, date, title, speech bubbles, "Edit piece"),
+// in a row that moves with the scrolling as it happens. carouselPosition is
+// where the row is, counted in pieces (a fraction while it moves). The card
+// nearest the middle is the main one, at full size in the middle of the
+// window; the cards before and after show beside it, smaller and faded, and
+// fade out further along. When the scrolling stops, the row glides onto the
+// nearest card. The row wraps around, so every whole number is a place in it,
+// showing piece (place mod the number of pieces).
 const carouselStage = document.querySelector('.carousel');
 const carouselTrack = document.querySelector('.carousel-track');
 let carouselPosition = 0;         // where the row is shown now
@@ -153,6 +157,8 @@ function renderCarousel() {
   carouselPosition = carouselTarget = carouselIndex;
   renderStack();
   renderCarouselText();
+  if (carouselView.hidden) return; // drawn when the view opens (cards are measured)
+  sizeCarouselStage();
   layoutCarousel();
 }
 
@@ -168,12 +174,12 @@ function renderCarouselText() {
   });
 }
 
-// The stack below the pieces: every piece as a thin book, side by side in the
-// carousel's order, colored by the person it's tagged with (a blend from top
-// to bottom when there are several). The stack slides with the scrolling so
-// the book of the piece being looked at stays in the middle, lifted above the
-// rest, with the piece's title above it and the date it was collected below.
-// Clicking a book moves to its piece.
+// The stack below the cards: every piece as a circle (the size of the cards'
+// circles), side by side in the carousel's order, colored by the person it's
+// tagged with (a blend from top to bottom when there are several). The stack
+// slides with the scrolling so the circle of the piece being looked at stays
+// in the middle, twice the size of the rest, with the piece's title above it
+// and the date it was collected below. Clicking a circle moves to its piece.
 const stackBooks = document.getElementById('stack-books');
 const stackTitle = document.getElementById('stack-title');
 const stackDate = document.getElementById('stack-date');
@@ -198,7 +204,8 @@ function bookColor(people) {
   return colors.length === 1 ? colors[0] : `linear-gradient(${colors.join(', ')})`;
 }
 
-// Each book lifts by how close its piece is to the middle of the row.
+// Each circle grows (up to twice its size) by how close its piece is to the
+// middle of the row.
 function liftStack() {
   const count = pieces.length;
   stackBooks.querySelectorAll('.stack-book').forEach((book, index) => {
@@ -233,20 +240,49 @@ function goToPiece(index) {
   glideCarousel();
 }
 
-// The sizes the row is drawn at: the main piece's longer side, a sneak peek's,
-// and how far each peek tucks behind the main piece (as in style.css).
-function carouselSizes() {
-  const main = carouselStage.getBoundingClientRect().height;
-  const vw = window.innerWidth / 100;
-  return window.innerWidth <= 600
-    ? { main, peek: 22 * vw, overlap: 16 }
-    : { main, peek: Math.min(220, 22 * vw), overlap: 32 };
+// The row's sizes. Where a card has its photo beside its bubbles (wider
+// screens), the row has a fixed height, set from the window's, and each card
+// is drawn at up to 1.25 times its original size, shrunk (everything on it
+// together, through --scale) to fit that height. Where cards stack in one
+// column (narrow screens and phones), they keep their original size and the
+// row is as tall as the main card. The cards beside the main one are drawn at
+// PEEK_SCALE of their size, tucked OVERLAP pixels behind it.
+const CARD_SCALE = 1.25;
+const PEEK_SCALE = 0.55;
+const sideBySideCards = window.matchMedia('(min-width: 761px)');
+const overlap = () => (sideBySideCards.matches ? 48 : 16);
+
+function stageHeight() {
+  return Math.min(680, Math.max(360, window.innerHeight - 300));
 }
 
-// Draws the row at carouselPosition: adds the boxes coming into view, removes
+function sizeCarouselStage() {
+  carouselStage.style.height = sideBySideCards.matches ? `${stageHeight()}px` : '';
+}
+
+// Fits a card to the row's height (wider screens) by its --scale.
+function fitCarouselCard(slide) {
+  const card = slide.querySelector('.piece-card');
+  if (!sideBySideCards.matches) {
+    slide.style.setProperty('--scale', 1);
+    return;
+  }
+  const room = stageHeight();
+  let scale = CARD_SCALE;
+  slide.style.setProperty('--scale', scale);
+  let height = card.offsetHeight;
+  for (let step = 0; step < 4 && height > room + 0.5; step += 1) {
+    scale *= room / height;
+    slide.style.setProperty('--scale', scale);
+    height = card.offsetHeight;
+  }
+}
+
+// Draws the row at carouselPosition: adds the cards coming into view, removes
 // the ones gone past, and sizes, places and fades each by its distance from
 // the middle.
 function layoutCarousel() {
+  if (carouselView.hidden || !pieces.length) return;
   const nearest = Math.round(carouselPosition);
   if (wrapIndex(nearest) !== carouselIndex) {
     carouselIndex = wrapIndex(nearest);
@@ -266,28 +302,24 @@ function layoutCarousel() {
     }
   });
 
-  const { main, peek, overlap } = carouselSizes();
-  const peekScale = peek / main;
-
-  // Each piece's size and fade by its distance from the middle.
+  // Each card's size and fade by its distance from the middle.
   const looks = new Map(places.map((place) => {
     const slide = carouselSlides.get(place) || addCarouselSlide(place);
     const distance = Math.abs(place - carouselPosition);
     const past = Math.max(0, distance - 1);
     const scale = distance <= 1
-      ? 1 + (peekScale - 1) * distance  // from the middle out to a sneak peek
-      : peekScale * (1 - 0.3 * past);   // from a sneak peek to gone
+      ? 1 + (PEEK_SCALE - 1) * distance  // from the middle out to a sneak peek
+      : PEEK_SCALE * (1 - 0.3 * past);   // from a sneak peek to gone
     const opacity = distance <= 1 ? 1 - 0.5 * distance : 0.5 * (1 - past);
-    const ratio = parseFloat(slide.style.getPropertyValue('--ratio')) || 1;
-    const halfWidth = (main * Math.min(1, ratio) * scale) / 2; // as drawn, in the photo's shape
+    const halfWidth = (slide.firstElementChild.offsetWidth * scale) / 2;
     return [place, { slide, scale, opacity, halfWidth }];
   }));
 
-  // Side by side, each piece tucked a little behind its neighbour, whatever
-  // the photos' shapes. The two pieces either side of the position are placed
-  // first, the middle point falling between them by how far the row has
-  // moved; the rest follow outwards from them.
-  const gap = (left, right) => looks.get(left).halfWidth + looks.get(right).halfWidth - overlap;
+  // Side by side, each card tucked a little behind its neighbour. The two
+  // cards either side of the position are placed first, the middle point
+  // falling between them by how far the row has moved; the rest follow
+  // outwards from them.
+  const gap = (left, right) => looks.get(left).halfWidth + looks.get(right).halfWidth - overlap();
   const before = Math.floor(carouselPosition);
   const x = new Map();
   if (looks.has(before + 1)) {
@@ -306,12 +338,20 @@ function layoutCarousel() {
     slide.style.opacity = opacity;
     slide.style.zIndex = Math.round(100 - distance * 10);
 
-    // Only the main piece is described to screen readers.
+    // Only the main card can be used (and is read by screen readers); a card
+    // beside it is one target that moves to it.
     const isMain = place === nearest;
     slide.classList.toggle('is-main', isMain);
+    slide.inert = !isMain;
     slide.setAttribute('aria-hidden', String(!isMain));
-    slide.querySelector('img').alt = isMain ? pieces[wrapIndex(place)].title : '';
   });
+
+  // Stacked cards (narrow screens) set the row's height to the main card's.
+  const main = carouselSlides.get(nearest);
+  if (main && !sideBySideCards.matches) carouselStage.style.height = `${main.firstElementChild.offsetHeight}px`;
+  // The stack's circles are the size of the main card's.
+  if (main) stackBooks.style.setProperty('--scale', main.style.getPropertyValue('--scale') || 1);
+
   liftStack();
   scrollStack();
 }
@@ -319,20 +359,18 @@ function layoutCarousel() {
 function addCarouselSlide(place) {
   const piece = pieces[wrapIndex(place)];
   const slide = document.createElement('div');
-  slide.className = 'piece-frame carousel-slide';
-  slide.classList.toggle('is-gift', giftIdeaIds.has(piece.id));
+  slide.className = 'carousel-slide';
   slide.dataset.place = place;
-  const image = document.createElement('img');
-  image.alt = '';
-  image.draggable = false;
-  fitToPhoto(image);
-  // Once the photo's shape is known, the pieces beside it are spaced to it.
-  image.addEventListener('load', () => {
-    if (slide.isConnected) layoutCarousel();
-  });
-  slide.append(image, createBookmark());
   carouselTrack.append(slide);
-  showPhoto(image, piece.id); // once in its box, which takes the photo's shape
+  slide.append(buildPieceCard(piece));
+  fitCarouselCard(slide);
+  // Once the photo's shape is known, the card is fitted again and the cards
+  // beside it are spaced to it.
+  slide.querySelector('.piece-card-photo img').addEventListener('load', () => {
+    if (!slide.isConnected) return;
+    fitCarouselCard(slide);
+    layoutCarousel();
+  });
   carouselSlides.set(place, slide);
   return slide;
 }
@@ -486,9 +524,10 @@ carouselTrack.addEventListener('click', (event) => {
 
 // The row is drawn in pixels, so it's drawn again when the window changes size.
 window.addEventListener('resize', () => {
-  if (!carouselView.hidden && pieces.length) {
-    layoutCarousel();
-  }
+  if (carouselView.hidden || !pieces.length) return;
+  sizeCarouselStage();
+  carouselSlides.forEach(fitCarouselCard);
+  layoutCarousel();
 });
 
 // Left and right arrow keys move the carousel; so do up and down while the
@@ -680,47 +719,31 @@ function choosePerson(name) {
 }
 
 // ---------------------------------------------------------------------------
-// A piece's card: opened from the grid, over the page dimmed behind it. The
-// photo, with a circle in each person's color below it (choosing one shows
-// that person's album), the date it was collected and its title; beside it,
-// what the piece means to each person, in a speech bubble in their color.
+// A piece's card, as shown in Looking Back: the photo, with a circle in each
+// person's color below it (choosing one shows that person's album), the date
+// it was collected and its title, with "Edit piece" at the right of the
+// title's line; beside the photo, what the piece means to each person, in a
+// speech bubble in their color.
 
-const pieceDialog = document.getElementById('piece-dialog');
-const pieceCardPhoto = document.getElementById('piece-card-photo');
-const pieceCardImage = document.getElementById('piece-card-image');
-fitToPhoto(pieceCardImage);
-pieceCardPhoto.append(createBookmark());
-
-let cardPiece = null; // the piece on the card
-
-function openPieceCard(piece) {
-  cardPiece = piece;
+function buildPieceCard(piece) {
   const people = getPiecePeople(piece);
+  const card = document.createElement('article');
+  card.className = 'piece-card';
 
-  pieceCardPhoto.classList.toggle('is-gift', giftIdeaIds.has(piece.id));
-  pieceCardImage.alt = piece.title;
-  showPhoto(pieceCardImage, piece.id);
-
-  document.getElementById('piece-card-people').replaceChildren(...people.map((name) => {
-    const dot = document.createElement('button');
-    dot.type = 'button';
-    dot.className = 'piece-card-dot';
-    dot.title = name;
-    dot.setAttribute('aria-label', `See ${name}'s album`);
-    dot.style.setProperty('--dot', personColor(name));
-    dot.addEventListener('click', () => {
-      pieceDialog.close();
-      choosePerson(name);
-      showView('grid');
-    });
-    return dot;
-  }));
-  document.getElementById('piece-card-date').textContent = `collected ${formatDate(collectedDate(piece))}`;
-  document.getElementById('piece-card-title').textContent = piece.title;
+  const photo = document.createElement('div');
+  photo.className = 'piece-frame piece-card-photo';
+  photo.classList.toggle('is-gift', giftIdeaIds.has(piece.id));
+  const image = document.createElement('img');
+  image.alt = piece.title;
+  image.draggable = false;
+  fitToPhoto(image);
+  photo.append(image, createBookmark());
 
   // One bubble per person. An older piece has one description for everyone,
   // shown under all their names in the first person's color.
-  document.getElementById('piece-card-words').replaceChildren(...getPieceDescriptions(piece)
+  const words = document.createElement('div');
+  words.className = 'piece-card-words';
+  words.append(...getPieceDescriptions(piece)
     .filter(({ text }) => text)
     .map(({ person, text }) => {
       const speech = document.createElement('div');
@@ -738,69 +761,58 @@ function openPieceCard(piece) {
       return speech;
     }));
 
-  pieceDialog.showModal();
-  fitPieceCard();
+  const circles = document.createElement('div');
+  circles.className = 'piece-card-people';
+  circles.append(...people.map((name) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'piece-card-dot';
+    dot.title = name;
+    dot.setAttribute('aria-label', `See ${name}'s album`);
+    dot.style.setProperty('--dot', personColor(name));
+    dot.addEventListener('click', () => {
+      choosePerson(name);
+      showView('grid');
+    });
+    return dot;
+  }));
+  const date = document.createElement('p');
+  date.className = 'piece-card-date';
+  date.textContent = `collected ${formatDate(collectedDate(piece))}`;
+  const title = document.createElement('h2');
+  title.className = 'piece-card-title';
+  title.textContent = piece.title;
+  const details = document.createElement('div');
+  details.className = 'piece-card-details';
+  details.append(circles, date, title);
+
+  // Opens the edit form below the row.
+  const edit = document.createElement('button');
+  edit.type = 'button';
+  edit.className = 'piece-card-edit';
+  edit.textContent = 'Edit piece';
+  edit.addEventListener('click', startEditing);
+
+  const footer = document.createElement('div');
+  footer.className = 'piece-card-footer';
+  footer.append(details, edit);
+
+  card.append(photo, words, footer);
+  showPhoto(image, piece.id); // once in its box, which takes the photo's shape
+  return card;
 }
-
-// The card's largest size (times the original), and the share of the
-// window's height it may take: 15% is left clear above it and below it.
-const CARD_SCALE = 1.5;
-const CARD_HEIGHT_SHARE = 0.7;
-const sideBySideCard = window.matchMedia('(min-width: 761px)');
-
-// Where the photo sits beside the bubbles, the card is shrunk (everything on
-// it together, through --scale) until it fits the middle 70% of the window's
-// height, then placed 15% from the top, or centred if it's shorter. Stacked
-// in one column (narrow screens and phones), it keeps its size and the
-// dialog scrolls.
-function fitPieceCard() {
-  if (!pieceDialog.open) return;
-  if (!sideBySideCard.matches) {
-    pieceDialog.style.removeProperty('--scale');
-    pieceDialog.style.marginTop = '';
-    return;
-  }
-  const card = pieceDialog.querySelector('.piece-card');
-  const room = window.innerHeight * CARD_HEIGHT_SHARE;
-  let scale = CARD_SCALE;
-  pieceDialog.style.setProperty('--scale', scale);
-  let height = card.getBoundingClientRect().height;
-  // Its height follows the scale closely, so a few steps settle it.
-  for (let step = 0; step < 4 && height > room + 0.5; step += 1) {
-    scale *= room / height;
-    pieceDialog.style.setProperty('--scale', scale);
-    height = card.getBoundingClientRect().height;
-  }
-  const clear = window.innerHeight * (1 - CARD_HEIGHT_SHARE) / 2;
-  pieceDialog.style.marginTop = `${Math.max(clear, (window.innerHeight - height) / 2)}px`;
-}
-
-// Fitted again once the photo's shape is known, and when the window changes.
-pieceCardImage.addEventListener('load', fitPieceCard);
-window.addEventListener('resize', fitPieceCard);
 
 // A person's color, or black for anyone without one.
 function personColor(name) {
   return personColors.get(personKey(name)) || DEFAULT_COLOR;
 }
 
-// Clicking outside the card (on the dimmed page, which belongs to the dialog
-// itself) or "Back to all pieces" closes it; so does Escape.
-pieceDialog.addEventListener('click', (event) => {
-  if (event.target === pieceDialog) pieceDialog.close();
-});
-document.getElementById('piece-card-back').addEventListener('click', () => pieceDialog.close());
-
-// "Edit piece" closes the card and opens the piece in Looking Back, with its
-// edit form ready (the form lives there, under the photo).
-document.getElementById('piece-card-edit').addEventListener('click', () => {
-  const index = pieces.indexOf(cardPiece);
-  pieceDialog.close();
-  if (index === -1) return;
-  carouselIndex = index;
-  showView('carousel');
-  startEditing();
-});
+// The main card's "Edit piece", where focus returns after editing.
+function focusMainCard() {
+  const edit = carouselTrack.querySelector('.carousel-slide.is-main .piece-card-edit');
+  if (edit) edit.focus();
+  else carouselStage.focus();
+}
 
 // ---------------------------------------------------------------------------
 // Catalogue: a shelf of books, one album per person, A-Z or Z-A. A book is wider the
@@ -850,11 +862,10 @@ catalogueOrder.addEventListener('change', renderCatalogue);
 // Editing: in the carousel, a piece's title, people and description can be
 // changed. The form takes the place of the text while it is open.
 
-const editButton = document.getElementById('edit-piece');
 const editForm = document.getElementById('edit-form');
 const editTitle = document.getElementById('edit-title');
 const editStatus = document.getElementById('edit-status');
-const carouselText = ['carousel-stack', 'edit-piece']
+const carouselText = ['carousel-stack']
   .map((id) => document.getElementById(id));
 let editing = false;
 
@@ -910,7 +921,6 @@ function stopEditing() {
   });
 }
 
-editButton.addEventListener('click', startEditing);
 
 // "Edit photo" (below the photo while editing) opens the photo editor on the
 // piece's original photo with its saved settings, so a crop can be undone.
@@ -965,7 +975,7 @@ async function savePhotoEdit(piece, { edits, image }) {
 
 document.getElementById('edit-cancel').addEventListener('click', () => {
   stopEditing();
-  editButton.focus();
+  focusMainCard();
 });
 
 // Deleting: "Delete" asks first in a pop-up. "Go back" (where focus starts, so
@@ -1015,13 +1025,13 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
   renderCarousel();
   renderCatalogue();
   updatePersonHeading();
-  editButton.focus();
+  focusMainCard();
 });
 
 editForm.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     stopEditing();
-    editButton.focus();
+    focusMainCard();
   }
 });
 
@@ -1087,7 +1097,7 @@ editForm.addEventListener('submit', async (event) => {
   renderCarousel();
   renderCatalogue();
   updatePersonHeading();
-  editButton.focus();
+  focusMainCard();
 
   // Its people or their colors may have changed, so its halftone (and any
   // other piece sharing a recolored person) is made again.

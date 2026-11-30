@@ -120,26 +120,26 @@
            pieces, so the view's heading is only for screen readers -->
       <h1 class="visually-hidden">Looking Back</h1>
 
-      <!-- Scroll or swipe up and down over the pieces (or use the arrow keys)
-           to move through them. The row of pieces moves with the scrolling;
-           gallery.js fills it with the main piece and those either side. -->
+      <!-- Scroll or swipe up and down over the cards (or use the arrow keys)
+           to move through them. The row of cards moves with the scrolling;
+           gallery.js fills it with each piece's card: the main one in the
+           middle, those before and after beside it, smaller and faded. -->
       <div class="carousel" tabindex="0"
         aria-label="Pieces: scroll or swipe up and down, or use the arrow keys, to move between them">
         <div class="carousel-track"></div>
       </div>
 
-      <!-- Every piece as a thin book, in its person's color; the piece being
-           looked at lifts, with its title above and the date it was
-           collected below. Clicking a book moves to its piece. -->
+      <!-- Every piece as a circle in its person's color; the piece being
+           looked at is twice the size, with its title above and the date it
+           was collected below. Clicking a circle moves to its piece. -->
       <div id="carousel-stack" class="carousel-stack">
         <p id="stack-title" class="stack-title"></p>
-        <!-- A window onto the books, which slide through it as the pieces scroll -->
+        <!-- A window onto the circles, which slide through it as the cards scroll -->
         <div class="stack-window">
           <div id="stack-books" class="stack-books" role="group" aria-label="All pieces"></div>
         </div>
         <p id="stack-date" class="stack-date"></p>
       </div>
-      <button type="button" id="edit-piece">Edit this piece</button>
 
       <!-- Shown in place of the title, people and description while editing -->
       <form id="edit-form" class="edit-form" hidden>
@@ -187,31 +187,6 @@
     </section>
   </main>
 
-  <!-- A piece on its own, opened from the grid: a card over the dimmed page,
-       with the photo, the people's colors, the date and title, and what the
-       piece means to each person in a speech bubble in their color. Clicking
-       a color shows that person's album; clicking outside the card, "Back to
-       all pieces" or Escape closes it. -->
-  <dialog id="piece-dialog" class="piece-dialog" aria-labelledby="piece-card-title">
-    <article class="piece-card">
-      <div class="piece-frame piece-card-photo" id="piece-card-photo">
-        <img id="piece-card-image" alt="">
-      </div>
-      <div class="piece-card-words" id="piece-card-words"></div>
-      <!-- Across the card under the photo: the circles, date and title, with
-           "Edit piece" at the right end of the title's line -->
-      <div class="piece-card-footer">
-        <div class="piece-card-details">
-          <div class="piece-card-people" id="piece-card-people"></div>
-          <p class="piece-card-date" id="piece-card-date"></p>
-          <h2 class="piece-card-title" id="piece-card-title"></h2>
-        </div>
-        <!-- Opens the piece in Looking Back with its edit form -->
-        <button type="button" class="piece-card-edit" id="piece-card-edit">Edit piece</button>
-      </div>
-    </article>
-    <button type="button" class="piece-card-back" id="piece-card-back">Back to all pieces</button>
-  </dialog>
 
   <script src="db.js"></script>
   <script src="people-field.js"></script>
