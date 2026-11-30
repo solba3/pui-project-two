@@ -308,6 +308,7 @@ label {
   padding: 0.4rem 0.45rem 0.4rem 0.9rem;
   border-radius: 10px;
   background: #e4e4e4;
+  cursor: text; /* clicking into it adds a person */
 }
 
 .to-label {

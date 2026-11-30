@@ -348,11 +348,20 @@ function removeTag(tag) {
   renderBubbles();
 }
 
-addNameButton.addEventListener('click', () => {
+function addPerson() {
   if (editingTag) finishEditingTag();
   const tag = { id: nextTagId++, name: '', color: DEFAULT_COLOR, colorPicked: false, text: '' };
   tags.push(tag);
   startEditingTag(tag);
+}
+
+addNameButton.addEventListener('click', addPerson);
+
+// Clicking anywhere else in the "To:" box (its empty space, or "To:") adds a
+// new person too, like clicking into a text box. Clicking a tag edits it.
+document.querySelector('.to-bar').addEventListener('click', (event) => {
+  if (event.target.closest('.name-tag, .add-name')) return;
+  addPerson();
 });
 
 // ---------------------------------------------------------------------------
