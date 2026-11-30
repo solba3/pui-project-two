@@ -161,7 +161,6 @@ giftButton.addEventListener('blur', () => {
 // - A saved person's name uses their saved spelling, and their saved color
 //   unless a color has been picked for the tag.
 // - A name already tagged isn't added twice; an empty name removes the tag.
-// - Colors hard to read on white get the "!" alert, as elsewhere on the site.
 
 const tagList = document.getElementById('name-tags');
 const addNameButton = document.getElementById('add-name');
@@ -221,7 +220,7 @@ function tagChip(tag) {
 }
 
 // A tag being edited: a text box for the name, a color picker in place of the
-// dot, the contrast alert, and a button to remove the person.
+// dot, and a button to remove the person.
 function tagEditor(tag) {
   const editor = document.createElement('div');
   editor.className = 'name-tag is-editing';
@@ -245,8 +244,6 @@ function tagEditor(tag) {
   picker.value = tag.color;
   picker.setAttribute('aria-label', 'Color');
 
-  const alert = makeContrastAlert();
-  updateContrastAlert(alert, tag.color);
 
   const remove = document.createElement('button');
   remove.type = 'button';
@@ -257,7 +254,6 @@ function tagEditor(tag) {
   const setColor = (color) => {
     tag.color = color;
     picker.value = color;
-    updateContrastAlert(alert, color);
     renderBubbles();
   };
 
@@ -291,7 +287,7 @@ function tagEditor(tag) {
     if (editingTag === tag && !editor.contains(event.relatedTarget)) finishEditingTag();
   });
 
-  editor.append(input, picker, alert, remove);
+  editor.append(input, picker, remove);
   return editor;
 }
 
