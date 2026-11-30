@@ -1321,6 +1321,8 @@ function renderFloating() {
   }));
 
   floatingField.replaceChildren(floatingLines, ...tiles);
+  fitFloatingHeight();
+  bringPiecesIntoView();
 }
 
 // Moves a piece's centre to (x, y), kept inside the area that the most
@@ -1388,6 +1390,11 @@ function makeDraggable(tile, piece, look, open) {
   });
 
   const finish = () => {
+    // A piece dragged above or below the others makes the view taller to fit it.
+    if (start && dragged) {
+      fitFloatingHeight();
+      bringPiecesIntoView();
+    }
     start = null;
     tile.classList.remove('is-dragging');
   };
@@ -1413,6 +1420,8 @@ function makeDraggable(tile, piece, look, open) {
     const centre = floatingLayout.centres.get(piece.id);
     bringToFront(tile, look);
     moveFloatingPiece(piece, look, centre.x + direction[0] * step, centre.y + direction[1] * step);
+    fitFloatingHeight();
+    bringPiecesIntoView();
   });
 }
 
@@ -1437,16 +1446,15 @@ const MAX_ZOOM = 2.5;
 const ZOOM_STEP = 1.25;  // each button press or key
 let floatingZoom = 1;
 
-// Sizes the stage to the zoomed area and scales the field. The view keeps the
-// 100% layout's size: at the most zoomed-out view the whole area fits in it,
-// and closer in it scrolls.
+// Sizes the stage to the zoomed area and scales the field. The view's height
+// is set by fitFloatingHeight: closer in than 100% it scrolls.
 function applyZoom() {
   if (!floatingLayout) return;
-  const { width, height, viewHeight } = floatingLayout;
+  const { width, height } = floatingLayout;
   floatingField.style.transform = `scale(${floatingZoom})`;
   floatingStage.style.width = `${width * floatingZoom + 2 * STAGE_PADDING}px`;
   floatingStage.style.height = `${height * floatingZoom + 2 * STAGE_PADDING}px`;
-  floatingViewport.style.height = `${viewHeight + 2 * STAGE_PADDING}px`;
+  fitFloatingHeight();
   floatingViewport.classList.toggle('can-pan', floatingZoom > MIN_ZOOM);
 
   zoomResetButton.textContent = `${Math.round(floatingZoom * 100)}%`;
@@ -1454,6 +1462,42 @@ function applyZoom() {
   zoomSliderValue.textContent = zoomResetButton.textContent;
   zoomOutButton.disabled = floatingZoom <= MIN_ZOOM;
   zoomInButton.disabled = floatingZoom >= MAX_ZOOM;
+}
+
+// The top and bottom of all the pieces, wherever they've been dragged, in the
+// area's own (100%) pixels.
+function floatingExtent() {
+  const { centres, sizes } = floatingLayout;
+  let top = Infinity;
+  let bottom = -Infinity;
+  centres.forEach((centre, id) => {
+    const half = sizes.get(id) / 2;
+    top = Math.min(top, centre.y - half);
+    bottom = Math.max(bottom, centre.y + half);
+  });
+  return { top, bottom };
+}
+
+// The view is tall enough for every piece, wherever pieces have been dragged:
+// at least the 100% layout's height, and taller when pieces reach further up
+// or down. Up to 100% zoom all the pieces fit; closer in, it keeps the 100%
+// height and scrolls.
+function fitFloatingHeight() {
+  if (!floatingLayout || floatingLayout.centres.size === 0) return;
+  const { top, bottom } = floatingExtent();
+  const piecesHeight = (bottom - top) * Math.min(floatingZoom, 1);
+  floatingViewport.style.height = `${Math.max(floatingLayout.viewHeight, piecesHeight) + 2 * STAGE_PADDING}px`;
+}
+
+// Up to 100% zoom, scrolls the view (as little as it can) so every piece is
+// in it, top to bottom.
+function bringPiecesIntoView() {
+  if (!floatingLayout || floatingLayout.centres.size === 0 || floatingZoom > 1) return;
+  const { top, bottom } = floatingExtent();
+  const fieldTop = floatingStage.offsetTop + STAGE_PADDING;
+  const highest = fieldTop + top * floatingZoom - STAGE_PADDING;    // the top piece's edge, with room
+  const lowest = fieldTop + bottom * floatingZoom + STAGE_PADDING - floatingViewport.clientHeight;
+  floatingViewport.scrollTop = Math.min(Math.max(floatingViewport.scrollTop, lowest), highest);
 }
 
 // Scrolls so the middle of the area (where the layout starts) is in the
@@ -1482,6 +1526,7 @@ function zoomTo(zoom, anchor) {
   applyZoom();
   floatingViewport.scrollLeft = x * floatingZoom + floatingStage.offsetLeft + STAGE_PADDING - ax;
   floatingViewport.scrollTop = y * floatingZoom + floatingStage.offsetTop + STAGE_PADDING - ay;
+  bringPiecesIntoView();
 }
 
 zoomInButton.addEventListener('click', () => zoomTo(floatingZoom * ZOOM_STEP));
