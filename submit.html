@@ -17,104 +17,21 @@
 
 <body class="submit-page">
   <main class="submit-container">
-  <!-- The "add a piece" card: the photo and its title on the left; on the
-       right, who it's for (name tags in their colors), when it was collected,
-       and a speech bubble for each person, like a piece's own card. The
-       bookmark in the corner saves it as a gift idea. The card grows as
-       people are added. -->
-  <form id="submit-form" class="add-card" novalidate>
-    <h1 class="visually-hidden">Add a piece to your collection</h1>
-
-    <!-- Saves the piece as a gift idea; pointing at it shows a small label
-         by the cursor -->
-    <button type="button" id="gift-idea" class="gift-bookmark" aria-pressed="false"
-      aria-label="Save this idea as a gift?">
-      <svg viewBox="0 0 20 26" aria-hidden="true" focusable="false">
-        <path d="M1.5 1.5H18.5V24L10 18.5L1.5 24Z"/>
-      </svg>
-    </button>
-
-    <!-- The photo and its title -->
-    <div class="add-card-picture">
-      <!-- Drag a picture here, or use "Choose File" -->
-      <div class="add-photo" id="photo-drop">
-        <img id="display-image" alt="Your photo of the piece" hidden>
-        <div class="add-photo-empty" id="photo-empty">
-          <button type="button" id="choose-photo">Choose File</button>
-          <p class="add-photo-caption" id="photo-caption">or upload file here</p>
-        </div>
-      </div>
-      <input type="file" id="piece-image" class="visually-hidden" accept="image/*" tabindex="-1" aria-hidden="true">
-      <!-- Once a photo is chosen: pick another, or crop it and change its
-           brightness and saturation -->
-      <div class="add-photo-actions" id="photo-actions" hidden>
-        <button type="button" id="change-photo">Choose another</button>
-        <button type="button" id="edit-photo">Edit photo</button>
-      </div>
-
-      <label class="visually-hidden" for="piece-title">Title this new piece</label>
-      <input type="text" id="piece-title" class="add-title" placeholder="Title this new piece" autocomplete="off">
-    </div>
-
-    <!-- Who it's for, when it was collected, and what it means to each person -->
-    <div class="add-card-writing">
-      <!-- A name tag for each person: click one to change the name or color;
-           "+" adds another -->
-      <div class="to-bar" role="group" aria-labelledby="to-label">
-        <span class="to-label" id="to-label"><span aria-hidden="true">To:</span><span class="visually-hidden">Who in your life are you reminded of?</span></span>
-        <div class="name-tags" id="name-tags"></div>
-        <button type="button" class="add-name" id="add-name" aria-label="Add a person">
-          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3.5V12.5M3.5 8H12.5"/></svg>
-        </button>
-      </div>
-      <datalist id="saved-people"></datalist>
-
-      <!-- Month, day and year: each opens a list to pick from, and typing
-           jumps to the match. Defaults to today; later dates aren't offered. -->
-      <fieldset class="collected">
-        <legend>Collected...</legend>
-        <div class="date-pickers">
-          <div class="date-picker date-picker-month">
-            <input type="text" id="collected-month" class="date-input" role="combobox" aria-label="Month collected"
-              aria-expanded="false" aria-controls="collected-month-list" aria-autocomplete="list"
-              placeholder="Month" autocomplete="off" spellcheck="false">
-            <ul id="collected-month-list" class="date-options" role="listbox" aria-label="Months" hidden></ul>
-          </div>
-          <div class="date-picker date-picker-day">
-            <input type="text" id="collected-day" class="date-input" role="combobox" aria-label="Day collected"
-              aria-expanded="false" aria-controls="collected-day-list" aria-autocomplete="list"
-              placeholder="Day" autocomplete="off" inputmode="numeric">
-            <ul id="collected-day-list" class="date-options" role="listbox" aria-label="Days" hidden></ul>
-          </div>
-          <div class="date-picker date-picker-year">
-            <input type="text" id="collected-year" class="date-input" role="combobox" aria-label="Year collected"
-              aria-expanded="false" aria-controls="collected-year-list" aria-autocomplete="list"
-              placeholder="Year" autocomplete="off" inputmode="numeric">
-            <ul id="collected-year-list" class="date-options" role="listbox" aria-label="Years" hidden></ul>
-          </div>
-        </div>
-      </fieldset>
-
-      <!-- A speech bubble for each person, in their color, to write what the
-           piece means to them -->
-      <div class="speech-list" id="description-bubbles"></div>
-
-      <div class="add-card-submit">
-        <p id="submit-status" role="status"></p>
-        <button type="submit">Submit</button>
-      </div>
-    </div>
-  </form>
+  <!-- The "add a piece" card (made by piece-form.js): the photo and its title
+       on the left; on the right, who it's for (name tags in their colors),
+       when it was collected, and a speech bubble for each person, like a
+       piece's own card. The bookmark in the corner saves it as a gift idea.
+       The card grows as people are added. -->
+  <h1 class="visually-hidden">Add a piece to your collection</h1>
+  <div id="add-piece-card"></div>
 
   <a href="index.html" class="button-link">Back to all pieces</a>
   </main>
 
-  <!-- The small label that follows the cursor over the bookmark -->
-  <div class="cursor-label" id="gift-label" aria-hidden="true" hidden>Save this idea as a gift?</div>
-
   <script src="db.js"></script>
   <script src="people-field.js"></script>
   <script src="photo-editor.js"></script>
+  <script src="piece-form.js"></script>
   <script src="submit.js"></script>
 </body>
 </html>

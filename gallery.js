@@ -817,7 +817,49 @@ function focusMainCard() {
 }
 
 // ---------------------------------------------------------------------------
-// Catalogue: a shelf of books, one album per person, A-Z or Z-A. A book is wider the
+// Ordering the albums by color: by hue around the color wheel (red, orange,
+// yellow, green, blue, then violet), then within each hue from lightest to
+// darkest. Colors with hardly any hue (black, white, greys, and anyone
+// without a color) come last, also lightest to darkest. Albums with the same
+// color stay in name order.
+const HUE_GROUPS = [ // [the hue (degrees) where each group starts, its name]
+  [0, 'red'], [15, 'orange'], [45, 'yellow'], [70, 'green'], [170, 'blue'], [260, 'violet'], [345, 'red'],
+];
+const NEUTRAL_SATURATION = 0.12; // below this a color counts as having no hue
+
+// A "#rrggbb" color's hue (0-360), saturation (0-1) and brightness: how light
+// it looks (its relative luminance, as used for contrast).
+function colorOrder(hex) {
+  const [r, g, b] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const lightness = (max + min) / 2;
+  const chroma = max - min;
+  const saturation = chroma === 0 ? 0 : chroma / (1 - Math.abs(2 * lightness - 1));
+  let hue = 0;
+  if (chroma) {
+    if (max === r) hue = 60 * (((g - b) / chroma) % 6);
+    else if (max === g) hue = 60 * ((b - r) / chroma + 2);
+    else hue = 60 * ((r - g) / chroma + 4);
+  }
+  hue = (hue + 360) % 360;
+  const group = saturation < NEUTRAL_SATURATION
+    ? HUE_GROUPS.length // neutrals last
+    : ['red', 'orange', 'yellow', 'green', 'blue', 'violet'].indexOf(
+      HUE_GROUPS.filter(([start]) => hue >= start).pop()[1]);
+  return { group, brightness: 1.05 / contrastOnWhite(hex) - 0.05 };
+}
+
+// Sorts people (already A-Z) by their album's color, in place.
+function sortByColor(people) {
+  const order = new Map(people.map((person) => [person, colorOrder(personColor(person.name))]));
+  people.sort((a, b) => order.get(a).group - order.get(b).group
+    || order.get(b).brightness - order.get(a).brightness);
+  return people;
+}
+
+// ---------------------------------------------------------------------------
+// Catalogue: a shelf of books, one album per person, A-Z, Z-A or by color. A book is wider the
 // more pieces its person has, and opening it shows their pieces in the grid.
 
 const bookshelf = document.getElementById('bookshelf');
@@ -826,6 +868,7 @@ const catalogueOrder = document.getElementById('catalogue-order');
 function renderCatalogue() {
   const people = getPeople(); // A-Z
   if (catalogueOrder.value === 'za') people.reverse();
+  if (catalogueOrder.value === 'color') sortByColor(people);
 
   bookshelf.replaceChildren(...people.map((person) => {
     const item = document.createElement('li');
@@ -861,80 +904,79 @@ function renderCatalogue() {
 catalogueOrder.addEventListener('change', renderCatalogue);
 
 // ---------------------------------------------------------------------------
-// Editing: in the carousel, a piece's title, people and description can be
-// changed. The form takes the place of the text while it is open.
+// Editing: "Edit piece" on the main card opens the piece's card to edit, the
+// same card as adding a piece (piece-form.js), filled in with everything the
+// piece has: its photo, title, people and their colors, the date it was
+// collected, what it means to each person, and whether it's a gift idea. It
+// takes the place of the row of cards and the circles while it's open. "Save"
+// saves the changes; "Cancel" (or Escape) leaves them; "Delete" asks first.
+// "Edit photo" opens the photo editor and saves the edited photo right away.
 
-const editForm = document.getElementById('edit-form');
-const editTitle = document.getElementById('edit-title');
-const editStatus = document.getElementById('edit-status');
-const carouselText = ['carousel-stack']
-  .map((id) => document.getElementById(id));
+const editSlot = document.getElementById('edit-card');
+const carouselText = [carouselStage, document.getElementById('carousel-stack')];
 let editing = false;
-
-const editDescriptions = createDescriptionFields(document.getElementById('edit-descriptions'), {
-  idPrefix: 'edit-description',
-});
-const editPeople = createPeopleField(document.getElementById('edit-people'), {
-  inputId: 'edit-person',
-  onChange: updateEditDescriptions,
-});
-document.getElementById('edit-person').setAttribute('aria-describedby', 'edit-person-hint');
-
-// One box for each person tagged.
-function updateEditDescriptions() {
-  editDescriptions.update(editPeople.getNames(), editPeople.getTypedName());
-}
+let editCard = null; // the card being edited, while it's open
 
 function startEditing() {
   const piece = pieces[carouselIndex];
   if (!piece) return;
-
   editing = true;
-  editTitle.value = piece.title;
-  document.getElementById('edit-gift-idea').checked = giftIdeaIds.has(piece.id);
 
-  // Each person's box starts with what was written for them. Older pieces have
-  // one description for everyone, so each box starts with that.
+  // Each person's words start with what was written for them. Older pieces
+  // have one description for everyone, so each person starts with that.
   const people = getPiecePeople(piece);
-  const existing = {};
+  const words = {};
   getPieceDescriptions(piece).forEach(({ person, text }) => {
-    if (person) existing[person] = text;
-    else people.forEach((name) => { existing[name] = text; });
+    if (person) words[person] = text;
+    else people.forEach((name) => { words[name] = text; });
   });
-  editDescriptions.setDescriptions(existing);
 
-  editPeople.setSavedNames(getPeople().map((person) => person.name));
-  editPeople.setSavedColors(personColors);
-  editPeople.setNames(people);
-  editStatus.textContent = '';
+  editCard = createPieceForm({
+    mode: 'edit',
+    idPrefix: 'edit',
+    start: {
+      photoUrl: imageUrls.get(piece.id),
+      title: piece.title,
+      people: people.map((name) => ({ name, color: personColors.get(personKey(name)), text: words[name] || '' })),
+      dateCollected: collectedDate(piece),
+      giftIdea: giftIdeaIds.has(piece.id),
+    },
+    onSubmit: (values) => saveEdits(piece, values),
+    onCancel: () => {
+      stopEditing();
+      focusMainCard();
+    },
+    onDelete: () => deleteDialog.showModal(),
+    async onEditPhoto() {
+      const result = await openPhotoEditor(piece.originalImage || piece.image, piece.photoEdits || NO_PHOTO_EDITS);
+      if (!result) return null;
+      await savePhotoEdit(piece, result);
+      return imageUrls.get(piece.id);
+    },
+  });
 
+  editSlot.replaceChildren(editCard.element);
   carouselText.forEach((element) => {
     element.hidden = true;
   });
-  editForm.hidden = false;
-  editTitle.focus();
+  editSlot.hidden = false;
+  editCard.focus();
 }
 
 function stopEditing() {
   editing = false;
-  editForm.hidden = true;
+  editCard = null;
+  editSlot.hidden = true;
+  editSlot.replaceChildren();
   carouselText.forEach((element) => {
     element.hidden = false;
   });
+  layoutCarousel();
 }
 
-
-// "Edit photo" (below the photo while editing) opens the photo editor on the
-// piece's original photo with its saved settings, so a crop can be undone.
-// Apply saves the photo right away and every view shows it; the rest of the
-// form still saves with Save.
-document.getElementById('edit-photo').addEventListener('click', async () => {
-  const piece = pieces[carouselIndex];
-  if (!piece) return;
-  const result = await openPhotoEditor(piece.originalImage || piece.image, piece.photoEdits || NO_PHOTO_EDITS);
-  document.getElementById('edit-photo').focus();
-  if (result) await savePhotoEdit(piece, result);
-});
+const setEditStatus = (text) => {
+  if (editCard) editCard.setStatus(text);
+};
 
 // Saves a piece's edited photo, with the original and the settings kept so it
 // can be edited again from the original. Settings that change nothing put the
@@ -950,11 +992,11 @@ async function savePhotoEdit(piece, { edits, image }) {
     delete updated.photoEdits;
   }
 
-  editStatus.textContent = 'Saving the photo…';
+  setEditStatus('Saving the photo…');
   try {
     await updatePiece(updated);
   } catch (error) {
-    editStatus.textContent = "Sorry, the photo couldn't be saved. Please try again.";
+    setEditStatus("Sorry, the photo couldn't be saved. Please try again.");
     return;
   }
 
@@ -972,20 +1014,14 @@ async function savePhotoEdit(piece, { edits, image }) {
   forgetHalftone(piece.id);
   refreshPhotos();
   if (photoFilter === 'halftone') makeMissingHalftones();
-  editStatus.textContent = 'Photo saved.';
+  setEditStatus('Photo saved.');
 }
-
-document.getElementById('edit-cancel').addEventListener('click', () => {
-  stopEditing();
-  focusMainCard();
-});
 
 // Deleting: "Delete" asks first in a pop-up. "Go back" (where focus starts, so
 // Enter can't delete by accident) or Escape returns to editing; "I'm sure"
 // removes the piece from the archive and from every view.
 const deleteDialog = document.getElementById('delete-dialog');
 
-document.getElementById('edit-delete').addEventListener('click', () => deleteDialog.showModal());
 document.getElementById('delete-cancel').addEventListener('click', () => deleteDialog.close());
 
 document.getElementById('delete-confirm').addEventListener('click', async () => {
@@ -994,7 +1030,7 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
     await deletePiece(piece.id);
   } catch (error) {
     deleteDialog.close();
-    editStatus.textContent = 'Sorry, this piece could not be deleted. Please try again.';
+    setEditStatus('Sorry, this piece could not be deleted. Please try again.');
     return;
   }
 
@@ -1030,56 +1066,26 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
   focusMainCard();
 });
 
-editForm.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') {
-    stopEditing();
-    focusMainCard();
-  }
-});
-
-editForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-
-  // A name still being typed counts, as if Enter had been pressed.
-  editPeople.commitTyped();
-
-  const piece = pieces[carouselIndex];
-  const people = editPeople.getNames();
-  const giftIdea = document.getElementById('edit-gift-idea').checked;
-  const changes = {
-    title: editTitle.value.trim(),
-    people,
-    descriptions: editDescriptions.getDescriptions(people),
-  };
-
-  if (!changes.title || people.length === 0 || Object.values(changes.descriptions).some((text) => !text)) {
-    editStatus.textContent = 'Please fill in every field before saving.';
-    return;
-  }
-
+// Saves the edited card: title, people, their words and colors, the date and
+// whether it's a gift idea. Returns a message if it couldn't be saved.
+async function saveEdits(piece, { title, people, descriptions, colors, dateCollected, giftIdea }) {
+  const changes = { title, people, descriptions, dateCollected };
   // Saved pieces now keep a list of people with a description for each, so
   // the old single name and description go.
   const updated = { ...piece, ...changes };
   delete updated.person;
   delete updated.description;
-
-  editStatus.textContent = 'Saving…';
-  const colors = editPeople.getColors();
   try {
     await updatePiece(updated, { giftIdea });
     await savePersonColors(colors);
   } catch (error) {
-    editStatus.textContent = 'Sorry, the changes could not be saved. Please try again.';
-    return;
+    return 'Sorry, the changes could not be saved. Please try again.';
   }
 
   // The same object is in allPieces, so every view picks up the changes.
   Object.assign(piece, changes);
-  if (giftIdea) {
-    giftIdeaIds.add(piece.id);
-  } else {
-    giftIdeaIds.delete(piece.id);
-  }
+  if (giftIdea) giftIdeaIds.add(piece.id);
+  else giftIdeaIds.delete(piece.id);
   delete piece.person;
   delete piece.description;
   Object.entries(colors).forEach(([name, color]) => personColors.set(personKey(name), color));
@@ -1099,19 +1105,22 @@ editForm.addEventListener('submit', async (event) => {
   renderCarousel();
   renderCatalogue();
   updatePersonHeading();
+  updateViewButtons();
   focusMainCard();
 
   // Its people or their colors may have changed, so its halftone (and any
   // other piece sharing a recolored person) is made again.
   if (photoFilter === 'halftone') makeMissingHalftones();
-});
+  return '';
+}
 
 // ---------------------------------------------------------------------------
 // Photo filter: a look for every piece's photo in the grid and carousel,
 // kept when switching views. Each visit starts on Vintage.
 // - Vintage: a warm, faded film look, done with a CSS filter (style.css).
 // - Color Halftone: each photo redrawn as a fine texture of dots in the colors
-//   of the people tagged on it, bigger where the photo is darker. Each piece's
+//   of the people tagged on it, bigger (and a little deeper) where the photo
+//   is darker, so its values show, at 90% opacity. Each piece's
 //   halftone is made in the browser and kept for the visit (made again if its
 //   people or their colors change); the saved photos are never changed.
 
@@ -1218,9 +1227,26 @@ photoFilterSelect.addEventListener('change', () => setPhotoFilter(photoFilterSel
 // Redraws a photo as a halftone texture in the given colors: each color gets
 // its own screen of dots, set at its own angle as in print, and the screens
 // are blended (multiplied) so several colors mix instead of covering each
-// other. A dot's size follows how dark the photo is beneath it. The dots are
-// spaced at a small share of the photo (about 120 across), so the pattern
-// scales with the picture and reads as a texture.
+// other. The dots are spaced at a small share of the photo (about 120
+// across), so the pattern scales with the picture and reads as a texture.
+// To bring out the photo's light and dark values:
+// - its own range (darkest to lightest patches) is stretched to the full
+//   range first;
+// - a dot covers about as much of its patch as the photo is dark there
+//   (light areas are left clear, mid tones read as mid tones);
+// - in the darker areas a dot is drawn in a deeper shade of its color (up to
+//   SHADE_DEPTH of the way to black), so even a light color shows shadows.
+// The dots are drawn at HALFTONE_OPACITY.
+const HALFTONE_OPACITY = 0.9;
+const SHADE_FROM = 0.5;   // the darkness where dots start to deepen
+const SHADE_DEPTH = 0.4;  // how far toward black the darkest dots go
+
+// A "#rrggbb" color taken `amount` (0 to 1) of the way to black.
+function deepen(color, amount) {
+  const channel = (start) => Math.round(parseInt(color.slice(start, start + 2), 16) * (1 - amount));
+  return `rgb(${channel(1)}, ${channel(3)}, ${channel(5)})`;
+}
+
 function makeHalftone(url, colors) {
   return new Promise((resolve, reject) => {
     const source = new Image();
@@ -1241,12 +1267,29 @@ function makeHalftone(url, colors) {
       const smallContext = small.getContext('2d', { willReadFrequently: true });
       smallContext.drawImage(source, 0, 0, columns, rows);
       const pixels = smallContext.getImageData(0, 0, columns, rows).data;
+      const patches = new Float32Array(columns * rows);
+      for (let i = 0; i < patches.length; i += 1) {
+        patches[i] = 1 - (0.299 * pixels[i * 4] + 0.587 * pixels[i * 4 + 1] + 0.114 * pixels[i * 4 + 2]) / 255;
+      }
+
+      // The photo's own range, ignoring the odd stray patch at either end
+      // (a nearly flat photo isn't blown up into noise).
+      const sorted = Float32Array.from(patches).sort();
+      const lightest = sorted[Math.floor(sorted.length * 0.01)];
+      const darkest = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99))];
+      const spread = Math.max(0.2, darkest - lightest);
       const darkness = (x, y) => {
         const column = Math.min(columns - 1, Math.max(0, Math.floor(x / cell)));
         const row = Math.min(rows - 1, Math.max(0, Math.floor(y / cell)));
-        const i = (row * columns + column) * 4;
-        return 1 - (0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2]) / 255;
+        return Math.min(1, Math.max(0, (patches[row * columns + column] - lightest) / spread));
       };
+
+      // A dot whose area is `share` of its patch: separate circles up to
+      // about 79%, joining into solid color at 100%.
+      const TOUCHING = Math.PI / 4;
+      const radiusFor = (share) => (share <= TOUCHING
+        ? cell * Math.sqrt(share / Math.PI)
+        : cell * (0.5 + (Math.SQRT1_2 - 0.5) * ((share - TOUCHING) / (1 - TOUCHING))));
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
@@ -1255,6 +1298,7 @@ function makeHalftone(url, colors) {
       context.fillStyle = '#ffffff';
       context.fillRect(0, 0, width, height);
       context.globalCompositeOperation = 'multiply';
+      context.globalAlpha = HALFTONE_OPACITY;
 
       const ANGLES = [45, 15, 75, 0, 30, 60]; // degrees, one per color
       const reach = Math.hypot(width, height) / 2 + cell; // covers the corners at any angle
@@ -1262,17 +1306,17 @@ function makeHalftone(url, colors) {
         const angle = (ANGLES[index % ANGLES.length] * Math.PI) / 180;
         const cos = Math.cos(angle);
         const sin = Math.sin(angle);
-        context.fillStyle = color;
         for (let v = -reach; v <= reach; v += cell) {
           for (let u = -reach; u <= reach; u += cell) {
             const x = width / 2 + u * cos - v * sin;
             const y = height / 2 + u * sin + v * cos;
             if (x < -cell || y < -cell || x > width + cell || y > height + cell) continue;
-            // Bigger where darker, overlapping into solid color in the
-            // darkest areas; a faint speck even where it's lightest.
-            const radius = Math.min(cell * 0.62, (cell / 2) * (0.15 + Math.sqrt(darkness(x, y))));
+            const dark = darkness(x, y);
+            if (dark < 0.03) continue; // the lightest areas are left clear
+            const deeper = Math.max(0, (dark - SHADE_FROM) / (1 - SHADE_FROM)) * SHADE_DEPTH;
+            context.fillStyle = deeper > 0 ? deepen(color, deeper) : color;
             context.beginPath();
-            context.arc(x, y, radius, 0, Math.PI * 2);
+            context.arc(x, y, radiusFor(dark), 0, Math.PI * 2);
             context.fill();
           }
         }
