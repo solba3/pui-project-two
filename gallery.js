@@ -608,23 +608,18 @@ async function loadArchive() {
 
   sortAndFilterPieces();
   renderGrid();
-  renderPeopleNav();
   renderCatalogue();
   updateFilterStatus();
-  setUpPeopleToggle();
   showView(currentView());
   setPhotoFilter(savedPhotoFilter());
 }
 
 // ---------------------------------------------------------------------------
-// People sidebar: everyone in the archive, A-Z, with how many pieces each has.
-// Choosing a name shows only that person's pieces in the grid and carousel.
+// People: choosing a person (their album, or a color circle on a piece's
+// card) shows only their pieces in the grid and carousel, with a line above
+// saying whose they are and a button to show everyone's again.
 
-const peopleToggle = document.getElementById('people-toggle');
-const peopleList = document.getElementById('people-list');
 const filterStatus = document.getElementById('filter-status');
-const wideScreen = window.matchMedia('(min-width: 900px)');
-const PEOPLE_OPEN_KEY = 'archive-people-open';
 
 // Each person once, using the spelling of their first piece, with a count.
 // A piece tagged with several people counts once for each of them.
@@ -656,25 +651,6 @@ function nameWithDot(name) {
   return wrapper;
 }
 
-function renderPeopleNav() {
-  const entries = [{ name: '', label: 'All pieces', count: allPieces.length }]
-    .concat(getPeople().map((person) => ({ ...person, label: person.name })));
-
-  peopleList.replaceChildren(...entries.map((entry) => {
-    const item = document.createElement('li');
-    const button = document.createElement('button');
-    button.type = 'button';
-    if (entry.name) {
-      button.append(nameWithDot(entry.name), ` (${entry.count})`);
-    } else {
-      button.textContent = `${entry.label} (${entry.count})`;
-    }
-    if (personKey(entry.name) === personKey(personFilter)) button.setAttribute('aria-current', 'true');
-    button.addEventListener('click', () => choosePerson(entry.name));
-    item.append(button);
-    return item;
-  }));
-}
 
 function updateFilterStatus() {
   // The catalogue always shows everyone, so the filter line doesn't apply there.
@@ -682,10 +658,16 @@ function updateFilterStatus() {
   if (personFilter) {
     const count = pieces.length;
     const person = getPeople().find((entry) => personKey(entry.name) === personKey(personFilter));
+    const showAll = document.createElement('button');
+    showAll.type = 'button';
+    showAll.className = 'show-all-pieces';
+    showAll.textContent = 'Show all pieces';
+    showAll.addEventListener('click', () => choosePerson(''));
     filterStatus.replaceChildren(
       `Showing ${count} ${count === 1 ? 'piece' : 'pieces'} for `,
       nameWithDot(person.name),
       '.',
+      showAll,
     );
   }
 }
@@ -701,11 +683,7 @@ function choosePerson(name) {
   carouselIndex = 0;
   renderGrid();
   renderCarousel();
-  renderPeopleNav();
   updateFilterStatus();
-
-  // On a narrow screen the sidebar covers the pieces, so close it.
-  if (!wideScreen.matches) setPeopleOpen(false);
 }
 
 // ---------------------------------------------------------------------------
@@ -836,40 +814,6 @@ function renderCatalogue() {
 }
 
 catalogueOrder.addEventListener('change', renderCatalogue);
-
-function setPeopleOpen(open) {
-  document.body.classList.toggle('people-open', open);
-  peopleToggle.setAttribute('aria-expanded', String(open));
-  peopleToggle.textContent = open ? 'Hide people' : 'Show people';
-}
-
-// Open or closed is remembered; the first visit opens it on wide screens only.
-function setUpPeopleToggle() {
-  let saved = null;
-  try {
-    saved = localStorage.getItem(PEOPLE_OPEN_KEY);
-  } catch (error) {
-    // Storage can be unavailable (such as in a private window); use the default.
-  }
-
-  // Apply the starting state without sliding, so the page doesn't shift on load.
-  document.body.classList.add('people-no-slide');
-  setPeopleOpen(saved === null ? wideScreen.matches : saved === 'true');
-  peopleToggle.hidden = false;
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => document.body.classList.remove('people-no-slide'));
-  });
-}
-
-peopleToggle.addEventListener('click', () => {
-  const open = !document.body.classList.contains('people-open');
-  setPeopleOpen(open);
-  try {
-    localStorage.setItem(PEOPLE_OPEN_KEY, String(open));
-  } catch (error) {
-    // Not remembering is fine.
-  }
-});
 
 // ---------------------------------------------------------------------------
 // Editing: in the carousel, a piece's title, people and description can be
@@ -1022,8 +966,6 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
 
   // That was the last piece: show the empty archive.
   if (allPieces.length === 0) {
-    setPeopleOpen(false);
-    peopleToggle.hidden = true;
     filterStatus.hidden = true;
     showMessage('No pieces yet. <a href="submit.html">Add your first piece.</a>');
     return;
@@ -1041,7 +983,6 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
   carouselIndex = Math.min(position, pieces.length - 1);
   renderGrid();
   renderCarousel();
-  renderPeopleNav();
   renderCatalogue();
   updateFilterStatus();
   editButton.focus();
@@ -1114,7 +1055,6 @@ editForm.addEventListener('submit', async (event) => {
   carouselIndex = pieces.indexOf(piece);
   renderGrid();
   renderCarousel();
-  renderPeopleNav();
   renderCatalogue();
   updateFilterStatus();
   editButton.focus();
