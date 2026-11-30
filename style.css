@@ -1622,16 +1622,18 @@ html:has(.piece-dialog[open]) {
 }
 
 /* "Edit piece": small, at the right of the title's line */
-/* Centred on the title's (last) line */
+/* Centred on the title's (last) line. It grows and shrinks with the card,
+   at three-quarters of the card's scale. */
 .piece-card-edit {
+  --edit-scale: calc(var(--scale) * 0.75);
   flex: none;
-  margin-bottom: calc((1.75rem * 1.2 - (0.7rem * 1.2 + 0.8rem)) / 2 * var(--scale));
+  margin-bottom: calc((1.75rem * 1.2 * var(--scale) - (0.7rem * 1.2 + 0.8rem) * var(--edit-scale)) / 2);
 }
 
 :where(button).piece-card-edit {
-  padding: calc(0.4rem * var(--scale)) calc(0.75rem * var(--scale));
-  border-radius: calc(6px * var(--scale));
-  font-size: calc(0.7rem * var(--scale));
+  padding: calc(0.4rem * var(--edit-scale)) calc(0.75rem * var(--edit-scale));
+  border-radius: calc(6px * var(--edit-scale));
+  font-size: calc(0.7rem * var(--edit-scale));
 }
 
 /* "Back to all pieces" keeps every button's size; the space above it
