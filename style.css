@@ -32,6 +32,14 @@ h1 {
   text-align: left;
 }
 
+/* Corners, in steps from the piece card's 12px: cards and pop-ups 12px;
+   pictures and boxes inside them (bubbles, lists, books, bars) 8px; controls
+   (buttons, dropdowns, text fields) 6px; the smallest items (list rows,
+   labels) 4px. Circles and pill-shaped tags stay fully round. */
+:where(input[type="text"], textarea) { /* a fallback: a field's own corners win */
+  border-radius: 6px;
+}
+
 /* Every button on the site looks like "Back to all pieces" on a piece's
    card: white, rounded, no border, with a slight drop shadow so it shows on
    the white page and cards. Buttons that are pieces, books, color circles or
@@ -157,7 +165,7 @@ label {
   column-gap: 2.5rem;
   margin-bottom: 1.25rem;
   padding: 2.25rem 2.5rem;
-  border-radius: 16px;
+  border-radius: 12px; /* a card (see "Corners" at the top) */
   background: #ffffff;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
 }
@@ -172,7 +180,7 @@ label {
   justify-content: center;
   aspect-ratio: 5 / 4;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 8px; /* a picture */
   background: #1c1c1c;
   color: #ffffff;
   cursor: pointer;
@@ -233,7 +241,7 @@ label {
   margin-top: 1.25rem;
   padding: 0.45rem 1.4rem;
   border: none;
-  border-radius: 15px;
+  border-radius: 8px; /* a box inside a card */
   background: #e4e4e4;
   color: inherit;
   font-family: Outfit, sans-serif;
@@ -310,7 +318,7 @@ label {
   flex-wrap: wrap;
   gap: 0.4rem;
   padding: 0.4rem 0.45rem 0.4rem 0.9rem;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #e4e4e4;
   cursor: text; /* clicking into it adds a person */
 }
@@ -530,7 +538,7 @@ label {
 
 .date-options li {
   padding: 0.35rem 0.6rem;
-  border-radius: 5px;
+  border-radius: 4px;
   font-size: 0.9rem;
   font-weight: 400;
   white-space: nowrap;
@@ -620,6 +628,7 @@ label {
 .name-preview {
   box-sizing: border-box;
   margin: 0;
+  border-radius: 6px; /* the preview behind matches the box */
   padding: 2px 1.75rem 2px 4px; /* room on the right for the dropdown button */
   border: 1px solid;
   font: inherit;
@@ -676,6 +685,7 @@ label {
   text-align: left;
   background: Canvas;
   border: 1px solid #767676;
+  border-radius: 8px;
 }
 
 .name-options [role="option"] {
@@ -986,6 +996,7 @@ label {
      so it is as tall as a square would be */
   width: calc(var(--column) * min(1, var(--ratio, 1)));
   align-self: center;
+  border-radius: 8px; /* like the pictures on the cards */
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2); /* a drop shadow under each photo (grid only) */
 }
 
@@ -1065,7 +1076,7 @@ label {
   max-width: min(26rem, calc(100vw - 2rem));
   padding: 1.75rem 2rem;
   border: 2px solid currentColor;
-  border-radius: 8px;
+  border-radius: 12px;
   background: #ffffff;
   color: inherit;
   font: inherit;
@@ -1093,7 +1104,7 @@ label {
   max-height: calc(100vh - 2rem);
   padding: 0;
   border: 2px solid currentColor;
-  border-radius: 8px;
+  border-radius: 12px;
   background: #ffffff;
   color: inherit;
   font: inherit;
@@ -1164,6 +1175,7 @@ label {
   display: inline-block;
   max-width: 100%;
   overflow: hidden;
+  border-radius: 8px; /* a picture */
   line-height: 0;
   user-select: none;
   touch-action: none;
