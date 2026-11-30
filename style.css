@@ -41,7 +41,7 @@ button {
   font-family: Outfit, sans-serif;
 }
 
-:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .name-toggle, .people-list button, .people-tags button, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)),
+:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .name-toggle, .people-tags button, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)),
 :where(.button-link) {
   padding: 0.7rem 1rem;
   border: none;
@@ -57,7 +57,7 @@ button {
 }
 
 /* Pointing at a button lifts its shadow a little */
-:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .name-toggle, .people-list button, .people-tags button, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)):hover,
+:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .name-toggle, .people-tags button, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)):hover,
 :where(.button-link):hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
@@ -144,9 +144,8 @@ label {
 
 /* Fade in while floating up from below (used on both pages) */
 /* "backwards" holds the start (hidden, lowered) until the animation runs, and
-   afterwards lets the element go back to its own style. Holding the end as
-   well would leave a transform on it, which keeps a child such as "Show
-   people" from sitting above the people sidebar. */
+   afterwards lets the element go back to its own style (holding the end as
+   well would leave a transform on it, which changes how its children stack). */
 .float-in {
   animation: float-in 1.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
@@ -817,10 +816,15 @@ label {
   background: currentColor;
 }
 
-/* A person's name in black, followed by a dot in their color (the people
-   list, and the line above a person's pieces) */
+/* A person's name followed by a dot in their color (in the "Pieces of
+   [name]" heading) */
 .name-with-dot {
   color: #000000;
+}
+
+/* In the "Pieces of [name]" heading the name keeps the heading's color */
+.archive-page main h1 .name-with-dot {
+  color: inherit;
 }
 
 .name-with-dot .person-dot {
@@ -849,79 +853,7 @@ label {
   flex: 1;
 }
 
-/* People sidebar: slides in from the left */
-
-.people-nav {
-  position: fixed;
-  z-index: 10;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 15rem;
-  padding: 4rem 1rem 1rem; /* room at the top for the toggle button */
-  overflow-y: auto;
-  text-align: left;
-  background: var(--paper); /* the same as the page's */
-  border-right: 1px solid #ccc;
-  /* Hidden off to the left; visibility keeps its buttons out of the tab order */
-  transform: translateX(-100%);
-  visibility: hidden;
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.4s;
-}
-
-.people-open .people-nav {
-  transform: none;
-  visibility: visible;
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
-}
-
-.people-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.people-list button {
-  width: 100%;
-  padding: 0.35rem 0.5rem;
-  border: none;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.people-list button[aria-current="true"] {
-  font-weight: bold;
-}
-
-/* Wide screens: the open sidebar moves the page over instead of covering it */
-@media (min-width: 900px) {
-  .archive-page {
-    transition: padding-left 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .archive-page.people-open {
-    padding-left: calc(15rem + 1rem);
-  }
-}
-
-/* No slide when the page first loads, or for visitors who prefer less motion */
-.people-no-slide,
-.people-no-slide .people-nav {
-  transition: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .people-nav,
-  .people-open .people-nav,
-  .archive-page {
-    transition: none;
-  }
-}
-
-/* The top row: "Show people" at the left, the views and order centered,
+/* The top row: the views and order centered, "Add a piece" at the right,
    all lined up */
 .archive-controls {
   display: grid;
@@ -960,18 +892,15 @@ label {
   stroke-linecap: round;
 }
 
-/* Narrow screens: "Show people" and "Add a piece" share the first row, with
-   the views and order below */
+/* Narrow screens: "Add a piece" on the first row at the right, with the
+   views and order below */
 @media (max-width: 899px) {
   .archive-controls {
     grid-template-columns: 1fr 1fr;
   }
-  
-  .add-piece-link {
-    grid-row: 1;
-  }
 
   .add-piece-link {
+    grid-row: 1;
     grid-column: 2;
   }
 
@@ -1518,10 +1447,10 @@ html:has(.piece-dialog[open]) {
 }
 
 /* The card's size: every size, gap and margin on it is multiplied by --scale,
-   so it can grow while keeping its proportions (twice the original; phones
+   so it can grow while keeping its proportions (1.5 times the original; phones
    keep the original size) */
 .piece-dialog {
-  --scale: 2;
+  --scale: 1.5;
 }
 
 /* The photo on the left with its people, date and title below; the speech
@@ -1688,7 +1617,7 @@ html:has(.piece-dialog[open]) {
 
 /* Medium screens: the card's contents one under another, so the bubbles
    aren't squeezed beside the photo */
-@media (max-width: 1100px) {
+@media (max-width: 760px) {
   .piece-card {
     grid-template-columns: minmax(0, 1fr);
   }
