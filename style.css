@@ -142,32 +142,6 @@ label {
   padding: 15vh 1rem;
 }
 
-/* Fade in while floating up from below (used on both pages) */
-/* "backwards" holds the start (hidden, lowered) until the animation runs, and
-   afterwards lets the element go back to its own style (holding the end as
-   well would leave a transform on it, which changes how its children stack). */
-.float-in {
-  animation: float-in 1.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@keyframes float-in {
-  from {
-    opacity: 0;
-    transform: translateY(40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Skip the motion for visitors who have asked for less of it */
-@media (prefers-reduced-motion: reduce) {
-  .float-in {
-    animation: none;
-  }
-}
-
 .submit-container {
   width: 100%;
   max-width: 64rem;
@@ -1005,42 +979,28 @@ label {
   cursor: pointer;
 }
 
-/* Grid: a piece's picture grows and tilts a little when pointed at (or
-   focused with the keyboard), every other piece tilting the other way. The
-   dots and date below stay put. */
+/* Grid: pointing at a piece (or focusing it with the keyboard) lays a 25%
+   white overlay over its photo */
 .piece-tile .piece-frame {
   /* the column's width for a wide or square photo; narrower for a tall one,
      so it is as tall as a square would be */
   width: calc(var(--column) * min(1, var(--ratio, 1)));
   align-self: center;
-  /* a drop shadow under each photo (grid only), which deepens as the photo
-     lifts when pointed at */
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2); /* a drop shadow under each photo (grid only) */
 }
 
-.piece-tile:hover .piece-frame,
-.piece-tile:focus-visible .piece-frame {
-  transform: scale(1.06) rotate(-2deg);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+.piece-tile .piece-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.25);
+  visibility: hidden;
+  pointer-events: none;
 }
 
-.piece-grid li:nth-child(even) .piece-tile:hover .piece-frame,
-.piece-grid li:nth-child(even) .piece-tile:focus-visible .piece-frame {
-  transform: scale(1.06) rotate(2deg);
-}
-
-/* The piece being pointed at sits above its neighbours */
-.piece-tile:hover,
-.piece-tile:focus-visible {
-  position: relative;
-  z-index: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .piece-tile .piece-frame {
-    transition: none;
-  }
+.piece-tile:hover .piece-frame::after,
+.piece-tile:focus-visible .piece-frame::after {
+  visibility: visible;
 }
 
 /* Grid: the row of dots, centered below the picture, then the date */
@@ -1345,12 +1305,10 @@ label {
    of the main card's circles (--scale, set by gallery.js). The circles slide
    through a window (moved by gallery.js as the cards scroll) so the current
    piece's circle stays in the middle, grown to twice its size (by --lift,
-   from 0 to 1) under its title and above its date. The window's ends fade
-   out. */
+   from 0 to 1). The window's ends fade out. */
 .carousel-stack {
   position: relative;
   margin: 1.5rem auto 1.25rem;
-  padding: 2.75rem 0 1.75rem; /* room for the title above and date below */
 }
 
 .stack-window {
@@ -1385,31 +1343,6 @@ label {
 /* Pointing at a circle grows it a little, to show it can be chosen */
 .stack-book:hover {
   --hover: 0.3;
-}
-
-/* The title and date stay in the middle, over and under the current circle */
-.stack-title,
-.stack-date {
-  position: absolute;
-  left: 50%;
-  max-width: calc(100% - 2rem);
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis; /* a very long title ends in "…" */
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
-.stack-title {
-  top: 0;
-  font-size: 24px;
-  font-weight: 400;
-}
-
-.stack-date {
-  bottom: 0;
-  font-size: 16px;
-  font-weight: 200;
 }
 
 /* One description box per tagged person, on both forms */
