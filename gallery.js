@@ -444,7 +444,7 @@ function showView(view) {
     section.hidden = name !== view;
   });
   if (view === 'carousel') renderCarousel();
-  updateFilterStatus();
+  updatePersonHeading();
 }
 
 function currentView() {
@@ -460,8 +460,12 @@ function showMessage(html) {
   });
 }
 
+// "Pieces of Us" shows everyone's pieces, so it also leaves a person's pieces.
 viewButtons.forEach((button) => {
-  button.addEventListener('click', () => showView(button.dataset.view));
+  button.addEventListener('click', () => {
+    if (button.dataset.view === 'grid' && personFilter) choosePerson('');
+    showView(button.dataset.view);
+  });
 });
 
 sortSelect.addEventListener('change', () => {
@@ -609,17 +613,18 @@ async function loadArchive() {
   sortAndFilterPieces();
   renderGrid();
   renderCatalogue();
-  updateFilterStatus();
+  updatePersonHeading();
   showView(currentView());
   setPhotoFilter(savedPhotoFilter());
 }
 
 // ---------------------------------------------------------------------------
 // People: choosing a person (their album, or a color circle on a piece's
-// card) shows only their pieces in the grid and carousel, with a line above
-// saying whose they are and a button to show everyone's again.
+// card) shows only their pieces in the grid and carousel, and the grid's
+// heading becomes "Pieces of [name]". The "Pieces of Us" button shows
+// everyone's pieces again.
 
-const filterStatus = document.getElementById('filter-status');
+const gridTitle = document.getElementById('grid-title');
 
 // Each person once, using the spelling of their first piece, with a count.
 // A piece tagged with several people counts once for each of them.
@@ -652,24 +657,12 @@ function nameWithDot(name) {
 }
 
 
-function updateFilterStatus() {
-  // The catalogue always shows everyone, so the filter line doesn't apply there.
-  filterStatus.hidden = !personFilter || activeView === 'catalogue';
-  if (personFilter) {
-    const count = pieces.length;
-    const person = getPeople().find((entry) => personKey(entry.name) === personKey(personFilter));
-    const showAll = document.createElement('button');
-    showAll.type = 'button';
-    showAll.className = 'show-all-pieces';
-    showAll.textContent = 'Show all pieces';
-    showAll.addEventListener('click', () => choosePerson(''));
-    filterStatus.replaceChildren(
-      `Showing ${count} ${count === 1 ? 'piece' : 'pieces'} for `,
-      nameWithDot(person.name),
-      '.',
-      showAll,
-    );
-  }
+// The grid's heading: "Pieces of Us", or for one person's pieces "Pieces of"
+// and their name, followed by a dot in their color.
+function updatePersonHeading() {
+  const person = personFilter && getPeople().find((entry) => personKey(entry.name) === personKey(personFilter));
+  if (person) gridTitle.replaceChildren('Pieces of ', nameWithDot(person.name));
+  else gridTitle.textContent = 'Pieces of Us';
 }
 
 // The chosen person is kept in the address (?person=...), so a refresh keeps it.
@@ -683,7 +676,7 @@ function choosePerson(name) {
   carouselIndex = 0;
   renderGrid();
   renderCarousel();
-  updateFilterStatus();
+  updatePersonHeading();
 }
 
 // ---------------------------------------------------------------------------
@@ -966,7 +959,6 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
 
   // That was the last piece: show the empty archive.
   if (allPieces.length === 0) {
-    filterStatus.hidden = true;
     showMessage('No pieces yet. <a href="submit.html">Add your first piece.</a>');
     return;
   }
@@ -984,7 +976,7 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
   renderGrid();
   renderCarousel();
   renderCatalogue();
-  updateFilterStatus();
+  updatePersonHeading();
   editButton.focus();
 });
 
@@ -1056,7 +1048,7 @@ editForm.addEventListener('submit', async (event) => {
   renderGrid();
   renderCarousel();
   renderCatalogue();
-  updateFilterStatus();
+  updatePersonHeading();
   editButton.focus();
 
   // Its people or their colors may have changed, so its halftone (and any

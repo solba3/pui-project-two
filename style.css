@@ -816,16 +816,15 @@ label {
   background: currentColor;
 }
 
-/* A person's name in black, followed by a dot in their color (the people
-   list, and the line above a person's pieces) */
+/* A person's name followed by a dot in their color (in the "Pieces of
+   [name]" heading) */
 .name-with-dot {
   color: #000000;
 }
 
-/* "Show all pieces" after the line above a person's pieces */
-.show-all-pieces {
-  margin-left: 0.75rem;
-  vertical-align: middle;
+/* In the "Pieces of [name]" heading the name keeps the heading's color */
+.archive-page main h1 .name-with-dot {
+  color: inherit;
 }
 
 .name-with-dot .person-dot {
