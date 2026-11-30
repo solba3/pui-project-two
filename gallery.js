@@ -645,6 +645,17 @@ function getPeople() {
   return [...people.values()].sort((a, b) => compareText(a.name, b.name));
 }
 
+// A person's name in black, followed by a dot in their color.
+function nameWithDot(name) {
+  const wrapper = document.createElement('span');
+  wrapper.className = 'name-with-dot';
+  const label = document.createElement('span');
+  label.className = 'person-name';
+  label.textContent = name;
+  wrapper.append(label, peopleDots([name], personColors));
+  return wrapper;
+}
+
 function renderPeopleNav() {
   const entries = [{ name: '', label: 'All pieces', count: allPieces.length }]
     .concat(getPeople().map((person) => ({ ...person, label: person.name })));
@@ -654,7 +665,7 @@ function renderPeopleNav() {
     const button = document.createElement('button');
     button.type = 'button';
     if (entry.name) {
-      button.append(coloredName(entry.name, personColors), ` (${entry.count})`);
+      button.append(nameWithDot(entry.name), ` (${entry.count})`);
     } else {
       button.textContent = `${entry.label} (${entry.count})`;
     }
@@ -673,7 +684,7 @@ function updateFilterStatus() {
     const person = getPeople().find((entry) => personKey(entry.name) === personKey(personFilter));
     filterStatus.replaceChildren(
       `Showing ${count} ${count === 1 ? 'piece' : 'pieces'} for `,
-      coloredName(person.name, personColors),
+      nameWithDot(person.name),
       '.',
     );
   }
