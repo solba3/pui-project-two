@@ -1039,6 +1039,11 @@ label {
   margin: 0.5rem 0 0;
 }
 
+/* A little room between the dots and the date */
+.piece-tile .piece-details {
+  margin-top: 0.2rem;
+}
+
 /* Catalogue view: books in rows, like spines on a shelf */
 .bookshelf {
   list-style: none;

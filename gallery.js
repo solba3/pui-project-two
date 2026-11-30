@@ -1096,7 +1096,7 @@ editForm.addEventListener('submit', async (event) => {
 
 // ---------------------------------------------------------------------------
 // Photo filter: a look for every piece's photo in the grid and carousel,
-// kept when switching views (and remembered by this browser).
+// kept when switching views. Each visit starts on Vintage.
 // - Vintage: a warm, faded film look, done with a CSS filter (style.css).
 // - Color Halftone: each photo redrawn as a fine texture of dots in the colors
 //   of the people tagged on it, bigger where the photo is darker, with darker
@@ -1147,12 +1147,21 @@ function forgetHalftone(id) {
   halftones.delete(id);
 }
 
+// Every visit starts on Vintage; a filter chosen during the visit is kept
+// while moving between pages (until the browser tab is closed).
+const DEFAULT_PHOTO_FILTER = 'vintage';
+try {
+  localStorage.removeItem(PHOTO_FILTER_KEY); // where it used to be remembered for good
+} catch (error) {
+  // Nothing to clear.
+}
+
 function savedPhotoFilter() {
   try {
-    const saved = localStorage.getItem(PHOTO_FILTER_KEY);
-    return PHOTO_FILTERS.includes(saved) ? saved : 'none';
+    const saved = sessionStorage.getItem(PHOTO_FILTER_KEY);
+    return PHOTO_FILTERS.includes(saved) ? saved : DEFAULT_PHOTO_FILTER;
   } catch (error) {
-    return 'none';
+    return DEFAULT_PHOTO_FILTER;
   }
 }
 
@@ -1161,7 +1170,7 @@ async function setPhotoFilter(filter) {
   photoFilterSelect.value = filter;
   document.body.dataset.photoFilter = filter; // style.css draws Vintage from this
   try {
-    localStorage.setItem(PHOTO_FILTER_KEY, filter);
+    sessionStorage.setItem(PHOTO_FILTER_KEY, filter);
   } catch (error) {
     // Not remembering is fine.
   }
