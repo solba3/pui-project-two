@@ -789,7 +789,7 @@ label {
 /* People's names, and the "and" and commas joining a list of them */
 .person-name,
 .people-names {
-  font-family: "Jetbrains Mono", Courier, monospace;
+  font-family: Outfit, sans-serif;
 }
 
 /* Archive page */
