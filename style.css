@@ -26,6 +26,12 @@ h1 {
   font-weight: 200;
 }
 
+/* The archive's headings ("Pieces of Us", "Albums") sit on the left, lined
+   up with the grid below them */
+.archive-page main h1 {
+  text-align: left;
+}
+
 /* Every button on the site looks like "Back to all pieces" on a piece's
    card: white, rounded, no border, with a slight drop shadow so it shows on
    the white page and cards. Buttons that are pieces, books, color circles or
@@ -1001,15 +1007,17 @@ label {
   object-fit: cover; /* only matters for a moment, while a new photo's shape loads */
 }
 
-/* Grid view: equal columns, centered on the page. The pieces in a row line up
-   along the bottoms of their photos, so the dots and dates below stay in line. */
+/* Grid view: equal columns from the left of the page. The pieces in a row line
+   up along the bottoms of their photos, so the dots and dates below stay in line. */
 .piece-grid {
   list-style: none;
   margin: 0;
   padding: 0;
+  --column: clamp(140px, 40vw, 220px); /* each column's width */
   display: grid;
-  grid-template-columns: repeat(auto-fit, clamp(140px, 40vw, 220px));
-  justify-content: center;
+  grid-template-columns: repeat(auto-fit, var(--column));
+  justify-content: start; /* the columns start at the left, under the heading */
+  justify-items: start;   /* each piece at the left of its column */
   gap: 2rem 1.5rem;
   align-items: end;
 }
@@ -1057,7 +1065,7 @@ label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  width: 100%;
+  width: max-content; /* as wide as its photo, so the dots and date centre under it */
   padding: 0;
   border: none;
   background: none;
@@ -1072,7 +1080,7 @@ label {
 .piece-tile .piece-frame {
   /* the column's width for a wide or square photo; narrower for a tall one,
      so it is as tall as a square would be */
-  width: calc(100% * min(1, var(--ratio, 1)));
+  width: calc(var(--column) * min(1, var(--ratio, 1)));
   align-self: center;
   /* a drop shadow under each photo (grid only), which deepens as the photo
      lifts when pointed at */
@@ -1517,28 +1525,35 @@ html:has(.piece-dialog[open]) {
   overflow: hidden;
 }
 
+/* The card's size: every size, gap and margin on it is multiplied by --scale,
+   so it can grow while keeping its proportions (twice the original; phones
+   keep the original size) */
+.piece-dialog {
+  --scale: 2;
+}
+
 /* The photo on the left with its people, date and title below; the speech
    bubbles on the right, level with the photo */
 .piece-card {
   display: grid;
-  grid-template-columns: 13.5rem minmax(0, 1fr);
-  column-gap: 3rem;
-  row-gap: 1rem;
+  grid-template-columns: calc(13.5rem * var(--scale)) minmax(0, 1fr);
+  column-gap: calc(3rem * var(--scale));
+  row-gap: calc(1rem * var(--scale));
   box-sizing: border-box;
-  width: min(40rem, calc(100vw - 2rem));
-  padding: 1.5rem 2rem 2rem 2.5rem;
-  border-radius: 12px;
+  width: min(calc(40rem * var(--scale)), calc(100vw - 2rem));
+  padding: calc(1.5rem * var(--scale)) calc(2rem * var(--scale)) calc(2rem * var(--scale)) calc(2.5rem * var(--scale));
+  border-radius: calc(12px * var(--scale));
   background: #ffffff;
   text-align: left;
 }
 
 /* The photo in its own shape: the column's width, or narrower for a tall
-   photo so it is never taller than 22.5rem */
+   photo so it is never taller than 22.5rem (times the scale) */
 .piece-card-photo {
   grid-column: 1;
   grid-row: 1;
-  width: min(100%, calc(22.5rem * var(--ratio, 1)));
-  border-radius: 8px;
+  width: min(100%, calc(22.5rem * var(--scale) * var(--ratio, 1)));
+  border-radius: calc(8px * var(--scale));
 }
 
 .piece-card-details {
@@ -1549,12 +1564,12 @@ html:has(.piece-dialog[open]) {
 /* A circle in each person's color; choosing one shows their album */
 .piece-card-people {
   display: flex;
-  gap: 0.4rem;
+  gap: calc(0.4rem * var(--scale));
 }
 
 .piece-card-dot {
-  width: 1rem;
-  height: 1rem;
+  width: calc(1rem * var(--scale));
+  height: calc(1rem * var(--scale));
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -1569,14 +1584,14 @@ html:has(.piece-dialog[open]) {
 }
 
 .piece-card-date {
-  margin: 0.75rem 0 0;
-  font-size: 0.75rem;
+  margin: calc(0.75rem * var(--scale)) 0 0;
+  font-size: calc(0.75rem * var(--scale));
   font-weight: 400;
 }
 
 .piece-card-title {
-  margin: 0.25rem 0 0;
-  font-size: 1.75rem;
+  margin: calc(0.25rem * var(--scale)) 0 0;
+  font-size: calc(1.75rem * var(--scale));
   font-weight: 200;
   line-height: 1.2;
 }
@@ -1590,7 +1605,7 @@ html:has(.piece-dialog[open]) {
   align-self: center;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: calc(1.25rem * var(--scale));
 }
 
 /* The bubbles on the "add a piece" card, one under another as on a piece's card */
@@ -1634,6 +1649,29 @@ html:has(.piece-dialog[open]) {
   border-left: 0.75rem solid transparent;
 }
 
+/* The same bubbles on a piece's card, at the card's scale */
+.piece-card .speech:nth-child(even) {
+  margin-left: calc(2rem * var(--scale));
+}
+
+.piece-card .speech-name {
+  margin: 0 0 calc(0.4rem * var(--scale)) calc(0.2rem * var(--scale));
+  font-size: calc(0.75rem * var(--scale));
+}
+
+.piece-card .speech-bubble {
+  padding: calc(0.9rem * var(--scale)) calc(1.4rem * var(--scale));
+  border-radius: calc(8px * var(--scale));
+  font-size: calc(0.75rem * var(--scale));
+}
+
+.piece-card .speech-bubble::after {
+  right: calc(1.75rem * var(--scale));
+  border-top-width: calc(0.75rem * var(--scale));
+  border-right-width: calc(0.75rem * var(--scale));
+  border-left-width: calc(0.75rem * var(--scale));
+}
+
 /* "Edit piece": small, in the card's bottom right corner, level with the
    title (centred on the title's line) */
 .piece-card-edit {
@@ -1641,40 +1679,53 @@ html:has(.piece-dialog[open]) {
   grid-row: 2;
   justify-self: end;
   align-self: end;
-  margin-bottom: calc((1.75rem * 1.2 - (0.7rem * 1.2 + 0.8rem)) / 2);
+  margin-bottom: calc((1.75rem * 1.2 - (0.7rem * 1.2 + 0.8rem)) / 2 * var(--scale));
 }
 
 :where(button).piece-card-edit {
-  padding: 0.4rem 0.75rem;
-  font-size: 0.7rem;
+  padding: calc(0.4rem * var(--scale)) calc(0.75rem * var(--scale));
+  border-radius: calc(6px * var(--scale));
+  font-size: calc(0.7rem * var(--scale));
 }
 
+/* "Back to all pieces" keeps every button's size; the space above it
+   follows the card's scale */
 .piece-card-back {
-  margin-top: 0.9rem; /* its look is every button's (see the top of this file) */
+  margin-top: calc(0.9rem * var(--scale));
 }
 
-/* Narrow screens: the photo, then its people, date and title, then the
-   bubbles, one under another */
-@media (max-width: 600px) {
+/* Medium screens: the card's contents one under another, so the bubbles
+   aren't squeezed beside the photo */
+@media (max-width: 1100px) {
   .piece-card {
     grid-template-columns: minmax(0, 1fr);
-    padding: 1.25rem 1.25rem 1.75rem;
-  }
-
-  .piece-card-photo {
-    width: min(100%, calc(20rem * var(--ratio, 1)));
   }
 
   .piece-card-words {
     grid-column: 1;
     grid-row: 3;
-    margin-top: 0.5rem;
+    margin-top: calc(0.5rem * var(--scale));
   }
 
   /* Below the bubbles, in the bottom right corner */
   .piece-card-edit {
     grid-column: 1;
     grid-row: 4;
-    margin: 0.5rem 0 0;
+    margin: calc(0.5rem * var(--scale)) 0 0;
+  }
+}
+
+/* Phones: the card at its original size */
+@media (max-width: 600px) {
+  .piece-dialog {
+    --scale: 1;
+  }
+
+  .piece-card {
+    padding: 1.25rem 1.25rem 1.75rem;
+  }
+
+  .piece-card-photo {
+    width: min(100%, calc(20rem * var(--ratio, 1)));
   }
 }
