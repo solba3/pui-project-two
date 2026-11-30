@@ -1099,8 +1099,7 @@ editForm.addEventListener('submit', async (event) => {
 // kept when switching views. Each visit starts on Vintage.
 // - Vintage: a warm, faded film look, done with a CSS filter (style.css).
 // - Color Halftone: each photo redrawn as a fine texture of dots in the colors
-//   of the people tagged on it, bigger where the photo is darker, with darker
-//   dots in the shadows so the photo's light and dark values still show. Each piece's
+//   of the people tagged on it, bigger where the photo is darker. Each piece's
 //   halftone is made in the browser and kept for the visit (made again if its
 //   people or their colors change); the saved photos are never changed.
 
@@ -1204,32 +1203,12 @@ async function makeMissingHalftones() {
 
 photoFilterSelect.addEventListener('change', () => setPhotoFilter(photoFilterSelect.value));
 
-// Redraws a photo as a halftone texture in the given colors, as in print:
-// - Each color gets its own screen of dots, set at its own angle, and the
-//   screens are blended (multiplied) so several colors mix instead of
-//   covering each other. The dots are spaced at a small share of the photo
-//   (about 130 across), so the pattern scales with the picture.
-// - A dot covers about as much of its patch as the photo is dark there, so
-//   the photo's light and dark values carry through. The photo's own range
-//   (its darkest to its lightest patches) is stretched to the full range
-//   first, so a dim or flat photo still shows its values.
-// - A shadow screen, in a dark shade of the people's colors, prints only
-//   where the photo is dark, so shadows stay dark even when a person's color
-//   is light (such as yellow). Highlights are left white.
-const HALFTONE_ANGLES = [15, 75, 0, 30, 60, 90]; // degrees, one per color
-const SHADOW_ANGLE = 45;
-const SHADOW_START = 0.55; // the darkness where the shadow screen begins
-const SHADOW_MOST = 0.8;   // the most of a patch the shadow screen covers
-const SHADOW_DEPTH = 0.25; // how much of each color is kept in the shadow shade
-
-// The color the shadow screen is drawn in: the people's colors mixed, then
-// darkened most of the way to black.
-function shadowShade(colors) {
-  const channels = [1, 3, 5].map((start) => colors.reduce(
-    (sum, color) => sum + parseInt(color.slice(start, start + 2), 16), 0) / colors.length);
-  return `rgb(${channels.map((value) => Math.round(value * SHADOW_DEPTH)).join(', ')})`;
-}
-
+// Redraws a photo as a halftone texture in the given colors: each color gets
+// its own screen of dots, set at its own angle as in print, and the screens
+// are blended (multiplied) so several colors mix instead of covering each
+// other. A dot's size follows how dark the photo is beneath it. The dots are
+// spaced at a small share of the photo (about 120 across), so the pattern
+// scales with the picture and reads as a texture.
 function makeHalftone(url, colors) {
   return new Promise((resolve, reject) => {
     const source = new Image();
@@ -1238,7 +1217,7 @@ function makeHalftone(url, colors) {
       const scale = Math.min(1, 900 / Math.max(source.naturalWidth, source.naturalHeight));
       const width = Math.max(1, Math.round(source.naturalWidth * scale));
       const height = Math.max(1, Math.round(source.naturalHeight * scale));
-      const cell = Math.max(2, Math.max(width, height) / 130);
+      const cell = Math.max(2, Math.max(width, height) / 120);
 
       // How dark each patch is: draw the photo at one pixel per dot (the
       // browser averages each patch) and read it back.
@@ -1250,21 +1229,11 @@ function makeHalftone(url, colors) {
       const smallContext = small.getContext('2d', { willReadFrequently: true });
       smallContext.drawImage(source, 0, 0, columns, rows);
       const pixels = smallContext.getImageData(0, 0, columns, rows).data;
-      const patches = new Float32Array(columns * rows);
-      for (let i = 0; i < patches.length; i += 1) {
-        patches[i] = 1 - (0.299 * pixels[i * 4] + 0.587 * pixels[i * 4 + 1] + 0.114 * pixels[i * 4 + 2]) / 255;
-      }
-
-      // The photo's own range, ignoring the odd stray patch at either end.
-      const sorted = Float32Array.from(patches).sort();
-      const lightest = sorted[Math.floor(sorted.length * 0.01)];
-      const darkest = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99))];
-      const spread = Math.max(0.15, darkest - lightest); // a nearly flat photo isn't blown up into noise
-
       const darkness = (x, y) => {
         const column = Math.min(columns - 1, Math.max(0, Math.floor(x / cell)));
         const row = Math.min(rows - 1, Math.max(0, Math.floor(y / cell)));
-        return Math.min(1, Math.max(0, (patches[row * columns + column] - lightest) / spread));
+        const i = (row * columns + column) * 4;
+        return 1 - (0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2]) / 255;
       };
 
       const canvas = document.createElement('canvas');
@@ -1275,16 +1244,10 @@ function makeHalftone(url, colors) {
       context.fillRect(0, 0, width, height);
       context.globalCompositeOperation = 'multiply';
 
-      // A dot whose area is `share` of its patch. Up to about 79% the dots
-      // are separate circles; past that they grow into their neighbours, and
-      // at 100% reach the patch's corners, so the screen is solid.
-      const TOUCHING = Math.PI / 4;
-      const radiusFor = (share) => (share <= TOUCHING
-        ? cell * Math.sqrt(share / Math.PI)
-        : cell * (0.5 + (Math.SQRT1_2 - 0.5) * ((share - TOUCHING) / (1 - TOUCHING))));
+      const ANGLES = [45, 15, 75, 0, 30, 60]; // degrees, one per color
       const reach = Math.hypot(width, height) / 2 + cell; // covers the corners at any angle
-      const screen = (color, angleDegrees, shareAt) => {
-        const angle = (angleDegrees * Math.PI) / 180;
+      colors.forEach((color, index) => {
+        const angle = (ANGLES[index % ANGLES.length] * Math.PI) / 180;
         const cos = Math.cos(angle);
         const sin = Math.sin(angle);
         context.fillStyle = color;
@@ -1293,20 +1256,15 @@ function makeHalftone(url, colors) {
             const x = width / 2 + u * cos - v * sin;
             const y = height / 2 + u * sin + v * cos;
             if (x < -cell || y < -cell || x > width + cell || y > height + cell) continue;
-            const share = shareAt(darkness(x, y));
-            if (share < 0.02) continue; // highlights stay white
+            // Bigger where darker, overlapping into solid color in the
+            // darkest areas; a faint speck even where it's lightest.
+            const radius = Math.min(cell * 0.62, (cell / 2) * (0.15 + Math.sqrt(darkness(x, y))));
             context.beginPath();
-            context.arc(x, y, radiusFor(share), 0, Math.PI * 2);
+            context.arc(x, y, radius, 0, Math.PI * 2);
             context.fill();
           }
         }
-      };
-
-      colors.forEach((color, index) => {
-        screen(color, HALFTONE_ANGLES[index % HALFTONE_ANGLES.length], (dark) => dark);
       });
-      screen(shadowShade(colors), SHADOW_ANGLE,
-        (dark) => SHADOW_MOST * Math.max(0, (dark - SHADOW_START) / (1 - SHADOW_START)) ** 1.5);
 
       canvas.toBlob((blob) => (blob ? resolve(URL.createObjectURL(blob)) : reject()), 'image/png');
     };

@@ -1623,9 +1623,10 @@ html:has(.piece-dialog[open]) {
 
 /* "Edit piece": small, at the right of the title's line */
 /* Centred on the title's (last) line. It grows and shrinks with the card,
-   at three-quarters of the card's scale. */
+   at three-quarters of the card's scale, but never below its original size
+   (11.2px text). */
 .piece-card-edit {
-  --edit-scale: calc(var(--scale) * 0.75);
+  --edit-scale: max(1, var(--scale) * 0.75);
   flex: none;
   margin-bottom: calc((1.75rem * 1.2 * var(--scale) - (0.7rem * 1.2 + 0.8rem) * var(--edit-scale)) / 2);
 }
