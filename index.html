@@ -198,13 +198,17 @@
         <img id="piece-card-image" alt="">
       </div>
       <div class="piece-card-words" id="piece-card-words"></div>
-      <div class="piece-card-details">
-        <div class="piece-card-people" id="piece-card-people"></div>
-        <p class="piece-card-date" id="piece-card-date"></p>
-        <h2 class="piece-card-title" id="piece-card-title"></h2>
+      <!-- Across the card under the photo: the circles, date and title, with
+           "Edit piece" at the right end of the title's line -->
+      <div class="piece-card-footer">
+        <div class="piece-card-details">
+          <div class="piece-card-people" id="piece-card-people"></div>
+          <p class="piece-card-date" id="piece-card-date"></p>
+          <h2 class="piece-card-title" id="piece-card-title"></h2>
+        </div>
+        <!-- Opens the piece in Looking Back with its edit form -->
+        <button type="button" class="piece-card-edit" id="piece-card-edit">Edit piece</button>
       </div>
-      <!-- Opens the piece in Looking Back with its edit form -->
-      <button type="button" class="piece-card-edit" id="piece-card-edit">Edit piece</button>
     </article>
     <button type="button" class="piece-card-back" id="piece-card-back">Back to all pieces</button>
   </dialog>
