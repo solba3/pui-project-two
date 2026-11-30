@@ -805,8 +805,8 @@ label {
 
 .person-dot {
   display: inline-block;
-  width: 0.25em;
-  height: .25em;
+  width: .65em;
+  height: .65em;
   border-radius: 50%;
   background: currentColor;
 }
@@ -1017,7 +1017,7 @@ label {
 /* The date under a grid piece, at half the size of the names beside it */
 .piece-date {
   display: block; /* on its own line, under the names */
-  font-size: 50%;
+  font-size: 70%;
 }
 
 /* Photo filter "Vintage": a disposable film camera look on every piece's
