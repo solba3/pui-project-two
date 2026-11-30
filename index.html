@@ -19,8 +19,8 @@
   <!-- The "Vintage" photo filter: a disposable film camera look (used by
        style.css). Firmer contrast, warm yellow highlights, a touch of green in
        the shadows and punchier color; then, as the Figma layer effects:
-       - a layer blur of 2.5 (Figma's blur is twice the CSS radius, so a
-         1.25px blur), its soft edges filled back in so the photo keeps
+       - a layer blur of 1.5 (Figma's blur is twice the CSS radius, so a
+         0.75px blur), its soft edges filled back in so the photo keeps
          clean edges;
        - monochrome noise, 1px grains at 25% opacity and 50% density (about
          half the pixels get a grain), laid over the blurred photo so the
@@ -33,7 +33,7 @@
         <feFuncB type="table" tableValues="0.05 0.23 0.47 0.71 0.86"/>
       </feComponentTransfer>
       <feColorMatrix in="curved" type="saturate" values="1.1" result="toned"/>
-      <feGaussianBlur in="toned" stdDeviation="1.25" result="blurred"/>
+      <feGaussianBlur in="toned" stdDeviation="0.75" result="blurred"/>
       <feComponentTransfer in="blurred" result="soft">
         <feFuncA type="table" tableValues="1 1"/>
       </feComponentTransfer>
