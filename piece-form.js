@@ -7,15 +7,16 @@
 // - a bookmark in the corner that saves it as a gift idea.
 //
 // createPieceForm({ mode, idPrefix, start, onSubmit, onCancel, onDelete,
-// onEditPhoto }) builds the card and returns { element, focus, setStatus,
+// onEditPhoto, onChoosePhoto }) builds the card and returns { element, focus, setStatus,
 // setPhoto }.
 // - mode "add": an empty card. The photo is chosen with "Choose File" or
 //   dragged onto the frame, then can be edited; it is sent with the rest.
 //   The card ends with "Submit".
 // - mode "edit": the card starts filled in from `start` ({ photoUrl, title,
 //   people: [{ name, color, text }], dateCollected: "YYYY-MM-DD", giftIdea }),
-//   every field ready to change. "Edit photo" calls onEditPhoto, which saves
-//   the photo itself and returns its new address (or nothing if cancelled).
+//   every field ready to change. "Edit photo" calls onEditPhoto, and "Choose
+//   another" (to its right) calls onChoosePhoto(file); each saves the photo
+//   itself and returns its new address (or nothing if cancelled or failed).
 //   The card ends with "Delete" at the left and "Cancel" and "Save" at the
 //   right.
 // - onSubmit(values) is called with { title, people, descriptions, colors,
@@ -98,11 +99,12 @@ function pieceFormMarkup(p, mode) {
           <p class="add-photo-caption">or upload file here</p>
         </div>` : ''}
       </div>
-      ${adding ? '<input type="file" class="visually-hidden photo-input" accept="image/*" tabindex="-1" aria-hidden="true">' : ''}
+      <input type="file" class="visually-hidden photo-input" accept="image/*" tabindex="-1" aria-hidden="true">
       <!-- Pick another photo, or crop it and change its brightness and saturation -->
       <div class="add-photo-actions" hidden>
-        ${adding ? '<button type="button" class="change-photo">Choose another</button>' : ''}
-        <button type="button" class="edit-photo">Edit photo</button>
+        ${adding
+          ? '<button type="button" class="change-photo">Choose another</button><button type="button" class="edit-photo">Edit photo</button>'
+          : '<button type="button" class="edit-photo">Edit photo</button><button type="button" class="change-photo">Choose another</button>'}
       </div>
 
       <label class="visually-hidden" for="${p}-title">Title this piece</label>
@@ -142,7 +144,7 @@ function pieceFormMarkup(p, mode) {
     </div>`;
 }
 
-function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmit, onCancel, onDelete, onEditPhoto }) {
+function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmit, onCancel, onDelete, onEditPhoto, onChoosePhoto }) {
   const form = document.createElement('form');
   form.className = `add-card piece-form is-${mode}`;
   form.noValidate = true;
@@ -158,7 +160,7 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
   // onto it; once chosen, the frame takes the photo's shape, with buttons
   // below to choose another or edit it (the edited photo is what's saved,
   // with the original and its settings). Editing: the piece's photo, with
-  // "Edit photo" below, which saves the edited photo right away.
+  // "Edit photo" and "Choose another" below, each saving the photo right away.
 
   const photoFrame = find('.add-photo');
   const photoImage = find('.add-photo-image');
@@ -257,6 +259,22 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
     editPhotoButton.addEventListener('click', async () => {
       const url = onEditPhoto && await onEditPhoto();
       editPhotoButton.focus();
+      if (url) setPhoto(url);
+    });
+    // "Choose another" replaces the photo; cancelling the file chooser keeps it.
+    const input = find('.photo-input');
+    const chooseButton = find('.change-photo');
+    chooseButton.addEventListener('click', () => input.click());
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      input.value = ''; // so choosing the same file again still counts
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        setStatus("That isn't an image: please choose a picture.");
+        return;
+      }
+      const url = onChoosePhoto && await onChoosePhoto(file);
+      chooseButton.focus();
       if (url) setPhoto(url);
     });
   }

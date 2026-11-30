@@ -910,7 +910,8 @@ catalogueOrder.addEventListener('change', renderCatalogue);
 // collected, what it means to each person, and whether it's a gift idea. It
 // takes the place of the row of cards and the circles while it's open. "Save"
 // saves the changes; "Cancel" (or Escape) leaves them; "Delete" asks first.
-// "Edit photo" opens the photo editor and saves the edited photo right away.
+// "Edit photo" opens the photo editor and saves the edited photo right away;
+// "Choose another" replaces the photo right away.
 
 const editSlot = document.getElementById('edit-card');
 const carouselText = [carouselStage, document.getElementById('carousel-stack')];
@@ -950,8 +951,10 @@ function startEditing() {
     async onEditPhoto() {
       const result = await openPhotoEditor(piece.originalImage || piece.image, piece.photoEdits || NO_PHOTO_EDITS);
       if (!result) return null;
-      await savePhotoEdit(piece, result);
-      return imageUrls.get(piece.id);
+      return (await savePhotoEdit(piece, result)) ? imageUrls.get(piece.id) : null;
+    },
+    async onChoosePhoto(file) {
+      return (await replacePhoto(piece, file)) ? imageUrls.get(piece.id) : null;
     },
   });
 
@@ -981,15 +984,27 @@ const setEditStatus = (text) => {
 // Saves a piece's edited photo, with the original and the settings kept so it
 // can be edited again from the original. Settings that change nothing put the
 // original back.
-async function savePhotoEdit(piece, { edits, image }) {
+function savePhotoEdit(piece, { edits, image }) {
   const original = piece.originalImage || piece.image;
-  const updated = { ...piece, image: image || original };
-  if (image) {
-    updated.originalImage = original;
-    updated.photoEdits = edits;
-  } else {
-    delete updated.originalImage;
-    delete updated.photoEdits;
+  return image
+    ? storePhoto(piece, { image, originalImage: original, photoEdits: edits })
+    : storePhoto(piece, { image: original });
+}
+
+// "Choose another": a new photo for the piece, with no edits.
+function replacePhoto(piece, file) {
+  return storePhoto(piece, { image: file });
+}
+
+// Saves a piece's photo (with its original and settings when it's edited)
+// right away, and shows it everywhere. Returns whether it was saved.
+async function storePhoto(piece, { image, originalImage, photoEdits }) {
+  const updated = { ...piece, image };
+  delete updated.originalImage;
+  delete updated.photoEdits;
+  if (originalImage) {
+    updated.originalImage = originalImage;
+    updated.photoEdits = photoEdits;
   }
 
   setEditStatus('Saving the photo…');
@@ -997,17 +1012,16 @@ async function savePhotoEdit(piece, { edits, image }) {
     await updatePiece(updated);
   } catch (error) {
     setEditStatus("Sorry, the photo couldn't be saved. Please try again.");
-    return;
+    return false;
   }
 
   // The same object is in allPieces, so every view picks up the new photo.
-  piece.image = updated.image;
-  if (image) {
-    piece.originalImage = original;
-    piece.photoEdits = edits;
-  } else {
-    delete piece.originalImage;
-    delete piece.photoEdits;
+  piece.image = image;
+  delete piece.originalImage;
+  delete piece.photoEdits;
+  if (originalImage) {
+    piece.originalImage = originalImage;
+    piece.photoEdits = photoEdits;
   }
   URL.revokeObjectURL(imageUrls.get(piece.id));
   imageUrls.set(piece.id, URL.createObjectURL(piece.image));
@@ -1015,6 +1029,7 @@ async function savePhotoEdit(piece, { edits, image }) {
   refreshPhotos();
   if (photoFilter === 'halftone') makeMissingHalftones();
   setEditStatus('Photo saved.');
+  return true;
 }
 
 // Deleting: "Delete" asks first in a pop-up. "Go back" (where focus starts, so
