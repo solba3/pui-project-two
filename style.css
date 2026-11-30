@@ -929,19 +929,21 @@ label {
   object-fit: cover; /* only matters for a moment, while a new photo's shape loads */
 }
 
-/* Grid view: equal columns from the left of the page. The pieces in a row line
-   up along the bottoms of their photos, so the dots and dates below stay in line. */
+/* Grid view: the pieces flow from the left of the page in rows, each as wide
+   as its photo, so every piece sits the same distance from the next (wide or
+   tall photos alike) and the rows wrap to fit the page. The pieces in a row
+   line up along the bottoms of their photos, so the dots and dates below
+   stay in line. */
 .piece-grid {
   list-style: none;
   margin: 0;
   padding: 0;
-  --column: clamp(140px, 40vw, 220px); /* each column's width */
-  display: grid;
-  grid-template-columns: repeat(auto-fit, var(--column));
-  justify-content: start; /* the columns start at the left, under the heading */
-  justify-items: start;   /* each piece at the left of its column */
-  gap: 2rem 0.75rem; /* rows, then the tighter space between columns */
-  align-items: end;
+  --column: clamp(140px, 40vw, 220px); /* a wide photo's width; a tall one is as tall as this */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start; /* from the left, under the heading */
+  align-items: flex-end;
+  gap: 2rem 0.75rem; /* rows, then the space between pieces */
 }
 
 /* The date under a grid piece, at half the size of the names beside it */
