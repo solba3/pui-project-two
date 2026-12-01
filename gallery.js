@@ -1253,11 +1253,14 @@ photoFilterSelect.addEventListener('change', () => setPhotoFilter(photoFilterSel
 // - a dot covers about as much of its patch as the photo is dark there
 //   (light areas are left clear, mid tones read as mid tones);
 // - in the darker areas a dot is drawn in a deeper shade of its color (up to
-//   SHADE_DEPTH of the way to black), so even a light color shows shadows.
+//   SHADE_DEPTH of the way to black), so even a light color shows shadows,
+//   and a richer one (up to SHADE_SATURATE more saturated), so the shadows
+//   keep their color instead of going grey.
 // The dots are drawn at HALFTONE_OPACITY.
 const HALFTONE_OPACITY = 0.9;
 const SHADE_FROM = 0.5;   // the darkness where dots start to deepen
 const SHADE_DEPTH = 0.4;  // how far toward black the darkest dots go
+const SHADE_SATURATE = 0.75; // how much more saturated the darkest dots get (+75%)
 
 // Colors as OKLab [L, a, b], a space where mixing two colors looks even.
 function hexToOklab(hex) {
@@ -1301,10 +1304,24 @@ function gradientAt(stops, t) {
   return stops[index].map((value, i) => value + (stops[index + 1][i] - value) * mix);
 }
 
-// An [r, g, b] color taken `amount` (0 to 1) of the way to black.
-function deepen([r, g, b], amount) {
-  const keep = 1 - amount;
-  return `rgb(${Math.round(r * keep)}, ${Math.round(g * keep)}, ${Math.round(b * keep)})`;
+// An [r, g, b] color for a dot in the shadows: `shade` (0 to 1) says how far
+// into them it is. It's taken up to SHADE_DEPTH of the way to black and made
+// up to SHADE_SATURATE more saturated (its HSL saturation, so the hue and
+// lightness stay the same).
+function deepen([r, g, b], shade) {
+  if (shade <= 0) return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+  const keep = 1 - shade * SHADE_DEPTH;
+  const channels = [r * keep, g * keep, b * keep];
+  const high = Math.max(...channels);
+  const low = Math.min(...channels);
+  const middle = (high + low) / 2; // the lightness, in 0 to 255
+  const chroma = high - low;
+  // The most chroma this lightness allows (full saturation), and the boost.
+  const limit = 255 - Math.abs(2 * middle - 255);
+  const target = Math.min(limit, chroma * (1 + shade * SHADE_SATURATE));
+  const stretch = chroma > 0 ? target / chroma : 1;
+  const [nr, ng, nb] = channels.map((c) => Math.round(middle + (c - middle) * stretch));
+  return `rgb(${nr}, ${ng}, ${nb})`;
 }
 
 function makeHalftone(url, colors) {
@@ -1376,8 +1393,8 @@ function makeHalftone(url, colors) {
           if (x < -cell || y < -cell || x > width + cell || y > height + cell) continue;
           const dark = darkness(x, y);
           if (dark < 0.03) continue; // the lightest areas are left clear
-          const deeper = Math.max(0, (dark - SHADE_FROM) / (1 - SHADE_FROM)) * SHADE_DEPTH;
-          context.fillStyle = deepen(colorAt(x, y), deeper);
+          const shade = Math.max(0, (dark - SHADE_FROM) / (1 - SHADE_FROM));
+          context.fillStyle = deepen(colorAt(x, y), shade);
           context.beginPath();
           context.arc(x, y, radiusFor(dark), 0, Math.PI * 2);
           context.fill();
