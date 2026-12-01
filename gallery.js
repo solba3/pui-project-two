@@ -237,17 +237,19 @@ function goToPiece(index) {
 // The row's sizes. Where a card has its photo beside its bubbles (wider
 // screens), the row has a fixed height, set from the window's, and each card
 // is drawn at up to 1.25 times its original size, shrunk (everything on it
-// together, through --scale) to fit that height. Where cards stack in one
-// column (narrow screens and phones), they keep their original size and the
-// row is as tall as the main card. The cards beside the main one are drawn at
+// together, through --scale) to fit that height. Both are then grown by
+// CARD_GROWTH, so the cards are that much bigger (the circles below aren't).
+// Where cards stack in one column (narrow screens and phones), they keep
+// their original size and the row is as tall as the main card. The cards beside the main one are drawn at
 // PEEK_SCALE of their size, tucked OVERLAP pixels behind it.
-const CARD_SCALE = 1.25;
+const CARD_GROWTH = 1.15;
+const CARD_SCALE = 1.25 * CARD_GROWTH;
 const PEEK_SCALE = 0.55;
 const sideBySideCards = window.matchMedia('(min-width: 761px)');
 const overlap = () => (sideBySideCards.matches ? 48 : 16);
 
 function stageHeight() {
-  return Math.min(680, Math.max(360, window.innerHeight - 300));
+  return Math.min(680, Math.max(360, window.innerHeight - 300)) * CARD_GROWTH;
 }
 
 function sizeCarouselStage() {
@@ -343,8 +345,11 @@ function layoutCarousel() {
   // Stacked cards (narrow screens) set the row's height to the main card's.
   const main = carouselSlides.get(nearest);
   if (main && !sideBySideCards.matches) carouselStage.style.height = `${main.firstElementChild.offsetHeight}px`;
-  // The stack's circles are the size of the main card's.
-  if (main) stackBooks.style.setProperty('--scale', main.style.getPropertyValue('--scale') || 1);
+  // The stack's circles are the size of the main card's (before its growth).
+  if (main) {
+    const growth = sideBySideCards.matches ? CARD_GROWTH : 1;
+    stackBooks.style.setProperty('--scale', (Number(main.style.getPropertyValue('--scale')) || 1) / growth);
+  }
 
   liftStack();
   scrollStack();
