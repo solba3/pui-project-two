@@ -910,7 +910,8 @@ catalogueOrder.addEventListener('change', renderCatalogue);
 // collected, what it means to each person, and whether it's a gift idea. It
 // takes the place of the row of cards and the circles while it's open. "Save"
 // saves the changes; "Cancel" (or Escape) leaves them; "Delete" asks first.
-// "Edit photo" opens the photo editor and saves the edited photo right away.
+// "Edit photo" opens the photo editor and saves the edited photo right away;
+// "Choose another" replaces the photo right away.
 
 const editSlot = document.getElementById('edit-card');
 const carouselText = [carouselStage, document.getElementById('carousel-stack')];
@@ -950,8 +951,10 @@ function startEditing() {
     async onEditPhoto() {
       const result = await openPhotoEditor(piece.originalImage || piece.image, piece.photoEdits || NO_PHOTO_EDITS);
       if (!result) return null;
-      await savePhotoEdit(piece, result);
-      return imageUrls.get(piece.id);
+      return (await savePhotoEdit(piece, result)) ? imageUrls.get(piece.id) : null;
+    },
+    async onChoosePhoto(file) {
+      return (await replacePhoto(piece, file)) ? imageUrls.get(piece.id) : null;
     },
   });
 
@@ -981,15 +984,27 @@ const setEditStatus = (text) => {
 // Saves a piece's edited photo, with the original and the settings kept so it
 // can be edited again from the original. Settings that change nothing put the
 // original back.
-async function savePhotoEdit(piece, { edits, image }) {
+function savePhotoEdit(piece, { edits, image }) {
   const original = piece.originalImage || piece.image;
-  const updated = { ...piece, image: image || original };
-  if (image) {
-    updated.originalImage = original;
-    updated.photoEdits = edits;
-  } else {
-    delete updated.originalImage;
-    delete updated.photoEdits;
+  return image
+    ? storePhoto(piece, { image, originalImage: original, photoEdits: edits })
+    : storePhoto(piece, { image: original });
+}
+
+// "Choose another": a new photo for the piece, with no edits.
+function replacePhoto(piece, file) {
+  return storePhoto(piece, { image: file });
+}
+
+// Saves a piece's photo (with its original and settings when it's edited)
+// right away, and shows it everywhere. Returns whether it was saved.
+async function storePhoto(piece, { image, originalImage, photoEdits }) {
+  const updated = { ...piece, image };
+  delete updated.originalImage;
+  delete updated.photoEdits;
+  if (originalImage) {
+    updated.originalImage = originalImage;
+    updated.photoEdits = photoEdits;
   }
 
   setEditStatus('Saving the photo…');
@@ -997,17 +1012,16 @@ async function savePhotoEdit(piece, { edits, image }) {
     await updatePiece(updated);
   } catch (error) {
     setEditStatus("Sorry, the photo couldn't be saved. Please try again.");
-    return;
+    return false;
   }
 
   // The same object is in allPieces, so every view picks up the new photo.
-  piece.image = updated.image;
-  if (image) {
-    piece.originalImage = original;
-    piece.photoEdits = edits;
-  } else {
-    delete piece.originalImage;
-    delete piece.photoEdits;
+  piece.image = image;
+  delete piece.originalImage;
+  delete piece.photoEdits;
+  if (originalImage) {
+    piece.originalImage = originalImage;
+    piece.photoEdits = photoEdits;
   }
   URL.revokeObjectURL(imageUrls.get(piece.id));
   imageUrls.set(piece.id, URL.createObjectURL(piece.image));
@@ -1015,6 +1029,7 @@ async function savePhotoEdit(piece, { edits, image }) {
   refreshPhotos();
   if (photoFilter === 'halftone') makeMissingHalftones();
   setEditStatus('Photo saved.');
+  return true;
 }
 
 // Deleting: "Delete" asks first in a pop-up. "Go back" (where focus starts, so
@@ -1119,8 +1134,9 @@ async function saveEdits(piece, { title, people, descriptions, colors, dateColle
 // kept when switching views. Each visit starts on Vintage.
 // - Vintage: a warm, faded film look, done with a CSS filter (style.css).
 // - Color Halftone: each photo redrawn as a fine texture of dots in the colors
-//   of the people tagged on it, bigger (and a little deeper) where the photo
-//   is darker, so its values show, at 90% opacity. Each piece's
+//   of the people tagged on it (a gradient from one person's color to the
+//   next when there are several), bigger (and a little deeper) where the
+//   photo is darker, so its values show, at 90% opacity. Each piece's
 //   halftone is made in the browser and kept for the visit (made again if its
 //   people or their colors change); the saved photos are never changed.
 
@@ -1224,11 +1240,13 @@ async function makeMissingHalftones() {
 
 photoFilterSelect.addEventListener('change', () => setPhotoFilter(photoFilterSelect.value));
 
-// Redraws a photo as a halftone texture in the given colors: each color gets
-// its own screen of dots, set at its own angle as in print, and the screens
-// are blended (multiplied) so several colors mix instead of covering each
-// other. The dots are spaced at a small share of the photo (about 120
-// across), so the pattern scales with the picture and reads as a texture.
+// Redraws a photo as a halftone texture in the given colors: one screen of
+// dots at 45 degrees. With one color every dot is that color; with several,
+// the dots run through them as a gradient, from the first color at the top
+// left to the last at the bottom right (in tag order), blended in OKLab so
+// the colors in between stay clear instead of going muddy. The dots are
+// spaced at a small share of the photo (about 120 across), so the pattern
+// scales with the picture and reads as a texture.
 // To bring out the photo's light and dark values:
 // - its own range (darkest to lightest patches) is stretched to the full
 //   range first;
@@ -1241,10 +1259,52 @@ const HALFTONE_OPACITY = 0.9;
 const SHADE_FROM = 0.5;   // the darkness where dots start to deepen
 const SHADE_DEPTH = 0.4;  // how far toward black the darkest dots go
 
-// A "#rrggbb" color taken `amount` (0 to 1) of the way to black.
-function deepen(color, amount) {
-  const channel = (start) => Math.round(parseInt(color.slice(start, start + 2), 16) * (1 - amount));
-  return `rgb(${channel(1)}, ${channel(3)}, ${channel(5)})`;
+// Colors as OKLab [L, a, b], a space where mixing two colors looks even.
+function hexToOklab(hex) {
+  const linear = (start) => {
+    const c = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const [r, g, b] = [linear(1), linear(3), linear(5)];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+  ];
+}
+
+// An OKLab color back to [r, g, b] (0 to 255).
+function oklabToRgb([L, A, B]) {
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s = (L - 0.0894841775 * A - 1.2914855480 * B) ** 3;
+  const gamma = (c) => {
+    const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+    return Math.round(Math.min(1, Math.max(0, v)) * 255);
+  };
+  return [
+    gamma(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    gamma(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    gamma(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
+  ];
+}
+
+// The color `t` (0 to 1) of the way along a gradient through the colors.
+function gradientAt(stops, t) {
+  if (stops.length === 1) return stops[0];
+  const position = Math.min(1, Math.max(0, t)) * (stops.length - 1);
+  const index = Math.min(stops.length - 2, Math.floor(position));
+  const mix = position - index;
+  return stops[index].map((value, i) => value + (stops[index + 1][i] - value) * mix);
+}
+
+// An [r, g, b] color taken `amount` (0 to 1) of the way to black.
+function deepen([r, g, b], amount) {
+  const keep = 1 - amount;
+  return `rgb(${Math.round(r * keep)}, ${Math.round(g * keep)}, ${Math.round(b * keep)})`;
 }
 
 function makeHalftone(url, colors) {
@@ -1300,27 +1360,29 @@ function makeHalftone(url, colors) {
       context.globalCompositeOperation = 'multiply';
       context.globalAlpha = HALFTONE_OPACITY;
 
-      const ANGLES = [45, 15, 75, 0, 30, 60]; // degrees, one per color
-      const reach = Math.hypot(width, height) / 2 + cell; // covers the corners at any angle
-      colors.forEach((color, index) => {
-        const angle = (ANGLES[index % ANGLES.length] * Math.PI) / 180;
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
-        for (let v = -reach; v <= reach; v += cell) {
-          for (let u = -reach; u <= reach; u += cell) {
-            const x = width / 2 + u * cos - v * sin;
-            const y = height / 2 + u * sin + v * cos;
-            if (x < -cell || y < -cell || x > width + cell || y > height + cell) continue;
-            const dark = darkness(x, y);
-            if (dark < 0.03) continue; // the lightest areas are left clear
-            const deeper = Math.max(0, (dark - SHADE_FROM) / (1 - SHADE_FROM)) * SHADE_DEPTH;
-            context.fillStyle = deeper > 0 ? deepen(color, deeper) : color;
-            context.beginPath();
-            context.arc(x, y, radiusFor(dark), 0, Math.PI * 2);
-            context.fill();
-          }
+      // The gradient's stops, and each dot's color along it (top left to
+      // bottom right), worked out in OKLab and turned back into red, green, blue.
+      const stops = (colors.length ? colors : [DEFAULT_COLOR]).map(hexToOklab);
+      const colorAt = (x, y) => oklabToRgb(gradientAt(stops, (x / width + y / height) / 2));
+
+      const angle = Math.PI / 4;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const reach = Math.hypot(width, height) / 2 + cell; // covers the corners at this angle
+      for (let v = -reach; v <= reach; v += cell) {
+        for (let u = -reach; u <= reach; u += cell) {
+          const x = width / 2 + u * cos - v * sin;
+          const y = height / 2 + u * sin + v * cos;
+          if (x < -cell || y < -cell || x > width + cell || y > height + cell) continue;
+          const dark = darkness(x, y);
+          if (dark < 0.03) continue; // the lightest areas are left clear
+          const deeper = Math.max(0, (dark - SHADE_FROM) / (1 - SHADE_FROM)) * SHADE_DEPTH;
+          context.fillStyle = deepen(colorAt(x, y), deeper);
+          context.beginPath();
+          context.arc(x, y, radiusFor(dark), 0, Math.PI * 2);
+          context.fill();
         }
-      });
+      }
 
       canvas.toBlob((blob) => (blob ? resolve(URL.createObjectURL(blob)) : reject()), 'image/png');
     };
