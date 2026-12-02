@@ -785,21 +785,20 @@ label {
   object-fit: cover; /* only matters for a moment, while a new photo's shape loads */
 }
 
-/* Grid view: the pieces flow from the left of the page in rows, each as wide
-   as its photo, so every piece sits the same distance from the next (wide or
-   tall photos alike) and the rows wrap to fit the page. The pieces in a row
-   line up along the bottoms of their photos, so the dots and dates below
-   stay in line. */
+/* Grid view: the pieces in equal columns, centred within the page's
+   margins. Each column is a fifth of the page's width (less the gaps), so a
+   desktop-width page has 5 pieces in a row, but never narrower than 150px,
+   so narrower pages have fewer (2 on a phone). Unused columns are dropped,
+   so a short row of pieces is centred too. */
 .piece-grid {
+  --gap-between: 1.5rem; /* the space between pieces in a row (24px) */
   list-style: none;
   margin: 0;
   padding: 0;
-  --column: clamp(140px, 40vw, 220px); /* a wide photo's width; a tall one is as tall as this */
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start; /* from the left, under the heading */
-  align-items: flex-end;
-  gap: 8rem 8rem; /* rows, then the space between pieces (24px) */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, max(150px, (100% - 4 * var(--gap-between)) / 5));
+  justify-content: center;
+  gap: 8rem var(--gap-between); /* rows, then the space between pieces */
 }
 
 /* The date under a grid piece, at half the size of the names beside it */
@@ -845,7 +844,7 @@ label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  width: max-content; /* as wide as its photo, so the dots and date centre under it */
+  width: 100%; /* as wide as its column, so the dots and date centre under it */
   padding: 0;
   border: none;
   background: none;
@@ -854,18 +853,17 @@ label {
   cursor: pointer;
 }
 
-/* Grid: a piece's picture grows and tilts a little when pointed at (or
-   focused with the keyboard), every other piece tilting the other way. The
-   dots and date below stay put. */
+/* Grid: every piece's photo is cropped to the same 3:4 shape, filling its
+   column (the cards in Looking Back still show the whole photo). It grows
+   and tilts a little when pointed at (or focused with the keyboard), every
+   other piece tilting the other way. The dots and date below stay put. */
 .piece-tile .piece-frame {
-  /* the column's width for a wide or square photo; narrower for a tall one,
-     so it is as tall as a square would be */
-  width: calc(var(--column) * min(1, var(--ratio, 1)));
-  align-self: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
   /* a drop shadow under each photo (grid only), which deepens as the photo
      lifts when pointed at */
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.55s ease;
 }
 
 .piece-tile:hover .piece-frame,
@@ -896,6 +894,11 @@ label {
 .piece-tile .piece-dots {
   justify-content: center;
   margin: 0.5rem 0 0;
+}
+
+/* Each dot in the grid has a thin grey outline, so light colors show */
+.piece-tile .person-dot {
+  box-shadow: 0 0 0 1px #ababab;
 }
 
 /* A little room between the dots and the date */
@@ -1119,8 +1122,9 @@ label {
 /* The cards in a row, moved, sized and faded by gallery.js as the row
    scrolls. Scrolling or swiping up and down here moves through them, so the
    browser leaves vertical touch gestures to the page's code. Its height is
-   set by gallery.js (fixed on wider screens, so the circles below stay put;
-   the main card's height on narrow ones). */
+   set by gallery.js, tall enough for every card in it (fixed on wider
+   screens, so the circles below stay put; the tallest card's height on
+   narrow ones). */
 .carousel {
   position: relative;
   /* The full width of the window (past the page's side margins), so the
