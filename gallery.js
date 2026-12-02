@@ -915,7 +915,25 @@ function renderCatalogue() {
   }));
 }
 
-catalogueOrder.addEventListener('change', renderCatalogue);
+catalogueOrder.addEventListener('change', () => {
+  renderCatalogue();
+  bookshelf.scrollLeft = 0;
+});
+
+// A shelf wider than the page scrolls sideways as it's scrolled over (mouse
+// wheel or trackpad), the books moving with the scrolling as it happens. At
+// either end of the shelf, the page scrolls as usual.
+bookshelf.addEventListener('wheel', (event) => {
+  if (event.ctrlKey) return; // zooming
+  if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return; // sideways: the shelf scrolls itself
+  const room = bookshelf.scrollWidth - bookshelf.clientWidth;
+  if (room <= 0) return; // every book fits
+  const scrolled = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY; // lines to pixels
+  const next = Math.min(room, Math.max(0, bookshelf.scrollLeft + scrolled));
+  if (Math.round(next) === Math.round(bookshelf.scrollLeft)) return; // at an end
+  event.preventDefault();
+  bookshelf.scrollLeft = next;
+}, { passive: false });
 
 // ---------------------------------------------------------------------------
 // Editing: "Edit piece" on the main card opens the piece's card to edit, the
