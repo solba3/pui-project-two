@@ -853,12 +853,14 @@ label {
   cursor: pointer;
 }
 
-/* Grid: every piece's photo is cropped to the same 3:4 shape, filling its
-   column (the cards in Looking Back still show the whole photo). It grows
+/* Grid: every piece's photo is cropped to the same 3:4 shape, three
+   quarters of its column's width (the cards in Looking Back still show the
+   whole photo). It grows
    and tilts a little when pointed at (or focused with the keyboard), every
    other piece tilting the other way. The dots and date below stay put. */
 .piece-tile .piece-frame {
-  width: 100%;
+  width: 75%; /* three quarters of its column, centred in it, so the photos have more room between them */
+  align-self: center;
   aspect-ratio: 3 / 4;
   /* a drop shadow under each photo (grid only), which deepens as the photo
      lifts when pointed at */
@@ -910,7 +912,8 @@ label {
    from the left under the heading. A shelf wider than the page is cut off at
    the page's margins and scrolls sideways: scrolling over it (mouse wheel or
    trackpad) moves through the books (gallery.js), as does swiping sideways
-   on a touch screen. No scrollbar shows. The padding above and below
+   on a touch screen. No scrollbar shows, and its edges fade out where
+   there are more books. The padding above and below
    (cancelled by the negative margins) leaves room for a book's hover lift,
    which the cut-off would otherwise clip. */
 .bookshelf {
@@ -921,11 +924,25 @@ label {
   flex-wrap: nowrap;
   justify-content: flex-start;
   align-items: flex-end;
-  gap: 0.5rem;
+  gap: 1rem;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain; /* reaching the end doesn't swipe the page back */
   scrollbar-width: none;
+  /* Its edges fade out, like the circles in Looking Back, on the side(s)
+     where there are more books to scroll to (set by gallery.js) */
+  --fade-start: 0px;
+  --fade-end: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}
+
+.bookshelf.more-before {
+  --fade-start: 8rem;
+}
+
+.bookshelf.more-after {
+  --fade-end: 8rem;
 }
 
 .bookshelf::-webkit-scrollbar {
