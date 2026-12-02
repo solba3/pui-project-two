@@ -906,27 +906,45 @@ label {
   margin-top: 0.2rem;
 }
 
-/* Catalogue view: books in rows, like spines on a shelf */
+/* Catalogue view: books side by side in one row, like spines on a shelf,
+   from the left under the heading. A shelf wider than the page is cut off at
+   the page's margins and scrolls sideways: scrolling over it (mouse wheel or
+   trackpad) moves through the books (gallery.js), as does swiping sideways
+   on a touch screen. No scrollbar shows. The padding above and below
+   (cancelled by the negative margins) leaves room for a book's hover lift,
+   which the cut-off would otherwise clip. */
 .bookshelf {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  margin: -1.5rem 0 -0.5rem;
+  padding: 1.5rem 0 0.5rem;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center; /* the spines centred across the page */
+  flex-wrap: nowrap;
+  justify-content: flex-start;
   align-items: flex-end;
-  gap: 2.5rem 0.5rem;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain; /* reaching the end doesn't swipe the page back */
+  scrollbar-width: none;
+}
+
+.bookshelf::-webkit-scrollbar {
+  display: none;
+}
+
+.bookshelf li {
+  flex: none; /* each book keeps its width; the shelf scrolls instead */
 }
 
 /* A spine in the person's color: 6rem wide for one piece, 2rem wider for
-   each extra piece, up to 24rem (never wider than the page), and 28rem
-   tall, with the name at 2rem */
+   each extra piece, up to 24rem (never wider than a phone's screen), and
+   28rem tall, with the name at 2rem */
 .book {
   display: flex;
   align-items: center;
   justify-content: center;
   width: clamp(6rem, calc(4rem + var(--pieces, 1) * 2rem), 24rem);
-  max-width: 100%;
+  max-width: calc(100vw - 2rem);
   height: 28rem;
   padding: 2rem 0;
   /* Filled with the person's color, the name in black or white, whichever
