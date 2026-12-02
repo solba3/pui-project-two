@@ -862,7 +862,6 @@ label {
      so it is as tall as a square would be */
   width: calc(var(--column) * min(1, var(--ratio, 1)));
   align-self: center;
-  border-radius: 8px; /* like the pictures on the cards */
   /* a drop shadow under each photo (grid only), which deepens as the photo
      lifts when pointed at */
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
