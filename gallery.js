@@ -485,6 +485,7 @@ function showView(view) {
     section.hidden = name !== view;
   });
   if (view === 'carousel') renderCarousel();
+  if (view === 'catalogue') fadeShelfEdges(); // the shelf can only be measured once it shows
   updatePersonHeading();
 }
 
@@ -913,12 +914,23 @@ function renderCatalogue() {
     item.append(book);
     return item;
   }));
+  fadeShelfEdges();
 }
 
 catalogueOrder.addEventListener('change', () => {
   renderCatalogue();
   bookshelf.scrollLeft = 0;
+  fadeShelfEdges();
 });
+
+// The shelf's edges fade out on the side(s) with more books to scroll to.
+function fadeShelfEdges() {
+  const room = bookshelf.scrollWidth - bookshelf.clientWidth;
+  bookshelf.classList.toggle('more-before', bookshelf.scrollLeft > 1);
+  bookshelf.classList.toggle('more-after', bookshelf.scrollLeft < room - 1);
+}
+bookshelf.addEventListener('scroll', fadeShelfEdges, { passive: true });
+window.addEventListener('resize', fadeShelfEdges);
 
 // A shelf wider than the page scrolls sideways as it's scrolled over (mouse
 // wheel or trackpad), the books moving with the scrolling as it happens. At
