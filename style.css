@@ -913,33 +913,36 @@ label {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-start; /* from the left, under the heading, like the grid */
+  justify-content: center; /* the spines centred across the page */
   align-items: flex-end;
   gap: 2.5rem 0.5rem;
 }
 
-/* A white spine outlined in the person's color: 3rem wide for one piece,
-   1rem wider for each extra piece, up to 12rem */
+/* A spine in the person's color: 6rem wide for one piece, 2rem wider for
+   each extra piece, up to 24rem (never wider than the page), and 28rem
+   tall, with the name at 2rem */
 .book {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(3rem, calc(2rem + var(--pieces, 1) * 1rem), 12rem);
-  height: 14rem;
-  padding: 1rem 0;
+  width: clamp(6rem, calc(4rem + var(--pieces, 1) * 2rem), 24rem);
+  max-width: 100%;
+  height: 28rem;
+  padding: 2rem 0;
   /* Filled with the person's color, the name in black or white, whichever
      has the better contrast on it (both set on the book by gallery.js) */
   border: 2px solid var(--book, #000000);
   background: var(--book, #000000);
   color: var(--book-text, #ffffff);
   font: inherit;
+  font-size: 2rem;
   cursor: pointer;
   transition: all 0.5s ease;
   border-radius: 8px;
 }
 
 .book:hover {
-  transform: translateY(-10px);
+  transform: translateY(-20px);
 }
 
 /* The name runs sideways down the spine */
