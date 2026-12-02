@@ -854,29 +854,43 @@ label {
   cursor: pointer;
 }
 
-/* Grid: pointing at a piece (or focusing it with the keyboard) lays a 45%
-   white overlay over its photo */
+/* Grid: a piece's picture grows and tilts a little when pointed at (or
+   focused with the keyboard), every other piece tilting the other way. The
+   dots and date below stay put. */
 .piece-tile .piece-frame {
   /* the column's width for a wide or square photo; narrower for a tall one,
      so it is as tall as a square would be */
   width: calc(var(--column) * min(1, var(--ratio, 1)));
   align-self: center;
   border-radius: 8px; /* like the pictures on the cards */
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2); /* a drop shadow under each photo (grid only) */
+  /* a drop shadow under each photo (grid only), which deepens as the photo
+     lifts when pointed at */
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
 }
 
-.piece-tile .piece-frame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, 0.45);
-  visibility: hidden;
-  pointer-events: none;
+.piece-tile:hover .piece-frame,
+.piece-tile:focus-visible .piece-frame {
+  transform: scale(1.06) rotate(-2deg);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
 }
 
-.piece-tile:hover .piece-frame::after,
-.piece-tile:focus-visible .piece-frame::after {
-  visibility: visible;
+.piece-grid li:nth-child(even) .piece-tile:hover .piece-frame,
+.piece-grid li:nth-child(even) .piece-tile:focus-visible .piece-frame {
+  transform: scale(1.06) rotate(2deg);
+}
+
+/* The piece being pointed at sits above its neighbours */
+.piece-tile:hover,
+.piece-tile:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece-tile .piece-frame {
+    transition: none;
+  }
 }
 
 /* Grid: the row of dots, centered below the picture, then the date */
