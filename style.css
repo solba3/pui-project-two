@@ -785,20 +785,24 @@ label {
   object-fit: cover; /* only matters for a moment, while a new photo's shape loads */
 }
 
-/* Grid view: the pieces in equal columns, centred within the page's
-   margins. Each column is a fifth of the page's width (less the gaps), so a
-   desktop-width page has 5 pieces in a row, but never narrower than 150px,
-   so narrower pages have fewer (2 on a phone). Unused columns are dropped,
-   so a short row of pieces is centred too. */
+/* Grid view: the pieces in columns spread across the page's margins, the
+   first column's photos starting at the heading's edge and the last
+   column's ending at the right margin. --share is a fifth of the page's
+   width (less 24px gaps), but never under 150px; each photo (and its
+   column) is three quarters of that, and the columns are at least a
+   quarter of it plus 24px apart, so a desktop-width page has 5 pieces in
+   a row and narrower ones fewer (2 on a phone). Any width left over goes
+   evenly into the gaps between the columns. */
 .piece-grid {
-  --gap-between: 1.5rem; /* the space between pieces in a row (24px) */
+  --share: max(150px, (100% - 4 * 1.5rem) / 5);
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, max(150px, (100% - 4 * var(--gap-between)) / 5));
-  justify-content: center;
-  gap: 8rem var(--gap-between); /* rows, then the space between pieces */
+  grid-template-columns: repeat(auto-fill, calc(0.75 * var(--share)));
+  justify-content: space-between;
+  row-gap: 8rem;
+  column-gap: calc(1.5rem + 0.25 * var(--share));
 }
 
 /* The date under a grid piece, at half the size of the names beside it */
@@ -853,14 +857,12 @@ label {
   cursor: pointer;
 }
 
-/* Grid: every piece's photo is cropped to the same 3:4 shape, three
-   quarters of its column's width (the cards in Looking Back still show the
-   whole photo). It grows
+/* Grid: every piece's photo is cropped to the same 3:4 shape (the cards in
+   Looking Back still show the whole photo). It grows
    and tilts a little when pointed at (or focused with the keyboard), every
    other piece tilting the other way. The dots and date below stay put. */
 .piece-tile .piece-frame {
-  width: 75%; /* three quarters of its column, centred in it, so the photos have more room between them */
-  align-self: center;
+  width: 100%; /* as wide as its column */
   aspect-ratio: 3 / 4;
   /* a drop shadow under each photo (grid only), which deepens as the photo
      lifts when pointed at */
