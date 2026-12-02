@@ -335,16 +335,22 @@ function layoutCarousel() {
     slide.style.zIndex = Math.round(100 - distance * 10);
 
     // Only the main card can be used (and is read by screen readers); a card
-    // beside it is one target that moves to it.
+    // beside it is one target that moves to it when clicked (its contents
+    // are inert, so the click lands on the slide itself).
     const isMain = place === nearest;
     slide.classList.toggle('is-main', isMain);
-    slide.inert = !isMain;
+    slide.firstElementChild.inert = !isMain;
     slide.setAttribute('aria-hidden', String(!isMain));
   });
 
-  // Stacked cards (narrow screens) set the row's height to the main card's.
+  // The row is tall enough for every card in it at its current size (the
+  // main one and those beside it), so none is cut off or runs into the
+  // circles below: on wider screens at least its fixed height, on narrow
+  // ones as tall as the tallest card.
+  const tallest = Math.max(...[...looks.values()].map(({ slide, scale }) => slide.firstElementChild.offsetHeight * scale));
+  const rowHeight = sideBySideCards.matches ? Math.max(stageHeight(), tallest) : tallest;
+  carouselStage.style.height = `${Math.ceil(rowHeight)}px`;
   const main = carouselSlides.get(nearest);
-  if (main && !sideBySideCards.matches) carouselStage.style.height = `${main.firstElementChild.offsetHeight}px`;
   // The stack's circles are the size of the main card's (before its growth).
   if (main) {
     const growth = sideBySideCards.matches ? CARD_GROWTH : 1;
@@ -519,13 +525,16 @@ carouselTrack.addEventListener('click', (event) => {
   glideCarousel();
 });
 
-// The row is drawn in pixels, so it's drawn again when the window changes size.
-window.addEventListener('resize', () => {
+// The row is drawn in pixels, so it's drawn again when the window changes
+// size, and when the fonts arrive (they change how much room the words take).
+function refitCarousel() {
   if (carouselView.hidden || !pieces.length) return;
   sizeCarouselStage();
   carouselSlides.forEach(fitCarouselCard);
   layoutCarousel();
-});
+}
+window.addEventListener('resize', refitCarousel);
+document.fonts.addEventListener('loadingdone', refitCarousel);
 
 // Left and right arrow keys move the carousel; so do up and down while the
 // pieces themselves are focused.
