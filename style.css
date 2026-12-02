@@ -799,7 +799,7 @@ label {
   flex-wrap: wrap;
   justify-content: flex-start; /* from the left, under the heading */
   align-items: flex-end;
-  gap: 2rem 1.5rem; /* rows, then the space between pieces (24px) */
+  gap: 8rem 8rem; /* rows, then the space between pieces (24px) */
 }
 
 /* The date under a grid piece, at half the size of the names beside it */
