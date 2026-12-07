@@ -803,19 +803,29 @@ label {
    column's ending at the right margin. --share is a fifth of the page's
    width (less 24px gaps), but never under 150px; each photo (and its
    column) is three quarters of that, and the columns are at least a
-   quarter of it plus 24px apart, so a desktop-width page has 5 pieces in
-   a row and narrower ones fewer (2 on a phone). Any width left over goes
-   evenly into the gaps between the columns. */
+   quarter of it plus 24px apart (the rows too), so a desktop-width page
+   has 5 pieces in a row and narrower ones fewer (2 on a phone). Any width
+   left over goes evenly into the gaps between the columns. */
+/* The grid's sizes are shares of this section's width (cqw), so the gaps
+   between rows can match those between columns (a percentage in a row gap
+   would be a share of the grid's height instead) */
+#grid-view {
+  container-type: inline-size;
+}
+
 .piece-grid {
-  --share: max(150px, (100% - 4 * 1.5rem) / 5);
+  --share: max(150px, (100cqw - 4 * 1.5rem) / 5);
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, calc(0.75 * var(--share)));
   justify-content: space-between;
-  row-gap: 8rem;
-  column-gap: calc(1.5rem + 0.25 * var(--share));
+  /* the rows are as far apart as the columns at their closest, from one
+     piece's date to the next row's photo */
+  --gap: calc(1.5rem + 0.25 * var(--share));
+  row-gap: var(--gap);
+  column-gap: var(--gap);
 }
 
 /* The date under a grid piece, at half the size of the names beside it */
