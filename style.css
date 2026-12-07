@@ -682,6 +682,19 @@ label {
   height: 0.55em;
 }
 
+/* Above one person's pieces in the grid: a small label with their name and
+   a dot in their color (outlined like the grid's dots, so a light color
+   shows), lined up with the grid's left edge */
+.archive-page main .person-label {
+  margin: 0 0 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.person-label .person-dot {
+  box-shadow: 0 0 0 1px #ababab;
+}
+
 /* People's names */
 .person-name {
   font-family: Outfit, sans-serif;

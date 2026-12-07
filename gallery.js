@@ -671,6 +671,7 @@ async function loadArchive() {
 // everyone's pieces again.
 
 const gridTitle = document.getElementById('grid-title');
+const personLabel = document.getElementById('person-label');
 
 // Each person once, using the spelling of their first piece, with a count.
 // A piece tagged with several people counts once for each of them.
@@ -703,12 +704,19 @@ function nameWithDot(name) {
 }
 
 
-// The grid's heading: "Pieces of Us", or for one person's pieces "Pieces of"
-// and their name, followed by a dot in their color.
+// On one person's pieces, the small label above the grid shows their name
+// and a dot in their color; on everyone's, it's hidden. (If the page has the
+// "Pieces of Us" heading, it reads "Pieces of [name]" instead.)
 function updatePersonHeading() {
   const person = personFilter && getPeople().find((entry) => personKey(entry.name) === personKey(personFilter));
-  if (person) gridTitle.replaceChildren('Pieces of ', nameWithDot(person.name));
-  else gridTitle.textContent = 'Pieces of Us';
+  if (personLabel) {
+    personLabel.hidden = !person;
+    personLabel.replaceChildren(...(person ? [nameWithDot(person.name)] : []));
+  }
+  if (gridTitle) {
+    if (person) gridTitle.replaceChildren('Pieces of ', nameWithDot(person.name));
+    else gridTitle.textContent = 'Pieces of Us';
+  }
 }
 
 // The button of the view being shown looks pressed in. On one person's
