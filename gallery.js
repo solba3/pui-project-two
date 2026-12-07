@@ -704,8 +704,10 @@ function nameWithDot(name) {
 
 
 // The grid's heading: "Pieces of Us", or for one person's pieces "Pieces of"
-// and their name, followed by a dot in their color.
+// and their name, followed by a dot in their color. (The page may have no
+// heading; then there's nothing to update.)
 function updatePersonHeading() {
+  if (!gridTitle) return;
   const person = personFilter && getPeople().find((entry) => personKey(entry.name) === personKey(personFilter));
   if (person) gridTitle.replaceChildren('Pieces of ', nameWithDot(person.name));
   else gridTitle.textContent = 'Pieces of Us';
