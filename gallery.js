@@ -485,7 +485,7 @@ function showView(view) {
     section.hidden = name !== view;
   });
   if (view === 'carousel') renderCarousel();
-  if (view === 'catalogue') fadeShelfEdges(); // the shelf can only be measured once it shows
+  if (view === 'catalogue') placeShelf(); // the shelf can only be measured once it shows
   updatePersonHeading();
 }
 
@@ -922,7 +922,7 @@ function renderCatalogue() {
     item.append(book);
     return item;
   }));
-  fadeShelfEdges();
+  placeShelf();
 }
 
 catalogueOrder.addEventListener('change', () => {
@@ -938,7 +938,28 @@ function fadeShelfEdges() {
   bookshelf.classList.toggle('more-after', bookshelf.scrollLeft < room - 1);
 }
 bookshelf.addEventListener('scroll', fadeShelfEdges, { passive: true });
-window.addEventListener('resize', fadeShelfEdges);
+
+// The books sit in the middle of the window, top to bottom: the space above
+// the shelf is set so the books' middle is at the window's, though never so
+// little that they'd move up into the controls above (on short windows and
+// phones they stay just below them).
+function centerShelf() {
+  const book = bookshelf.querySelector('.book');
+  if (catalogueView.hidden || !book) {
+    catalogueView.style.paddingTop = '';
+    return;
+  }
+  catalogueView.style.paddingTop = '';
+  const box = book.getBoundingClientRect();
+  const space = window.innerHeight / 2 - box.height / 2 - (box.top + window.scrollY);
+  catalogueView.style.paddingTop = `${Math.max(0, Math.round(space))}px`;
+}
+
+function placeShelf() {
+  centerShelf();
+  fadeShelfEdges();
+}
+window.addEventListener('resize', placeShelf);
 
 // A shelf wider than the page scrolls sideways as it's scrolled over (mouse
 // wheel or trackpad), the books moving with the scrolling as it happens. At
