@@ -482,7 +482,7 @@ label {
   width: 100%;
   padding: 0.3rem 0.6rem;
   border: none;
-  border-radius: 999px;
+  border-radius: 6px; /* a rectangle with soft corners, like the other text fields */
   background: #e4e4e4;
   color: inherit;
   font-family: Outfit, sans-serif;
