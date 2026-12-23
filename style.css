@@ -56,7 +56,7 @@ button {
   font-family: Outfit, sans-serif;
 }
 
-:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)),
+:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .gift-bookmark, .name-tag, .name-tag-remove, .add-name, .description-send)),
 :where(.button-link) {
   padding: 0.7rem 1rem;
   border: none;
@@ -72,7 +72,7 @@ button {
 }
 
 /* Pointing at a button lifts its shadow a little */
-:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .gift-bookmark, .name-tag, .name-tag-remove, .add-name)):hover,
+:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .gift-bookmark, .name-tag, .name-tag-remove, .add-name, .description-send)):hover,
 :where(.button-link):hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
@@ -561,13 +561,28 @@ label {
   font-weight: 600;
 }
 
-/* The speech bubbles on this card hold a box to write in, with the same look
-   as on a piece's card */
-.speech-bubble textarea {
+/* What the piece means to each person: a gray bar like the title's box, to
+   write in, with a round "send" button at its end once something's written */
+.description-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  padding: 0.5rem 0.5rem 0.5rem 1.4rem;
+  border-radius: 8px;
+  background: #e4e4e4; /* the same gray as "Title this new piece" */
+  color: #1c1c1c;
+  font-family: "Jetbrains Mono", Courier, monospace;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.description-bar textarea {
   display: block;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  padding: 0;
+  /* lines up with the middle of the send button */
+  padding: calc((1.75rem - 1.5em) / 2) 0;
   overflow: hidden;
   border: none;
   background: none;
@@ -575,15 +590,44 @@ label {
   font: inherit;
   line-height: inherit;
   resize: none;
-  outline: none;
+  outline: none; /* no outline around the bar while writing in it */
 }
 
-.speech-bubble textarea::placeholder {
+.description-bar textarea::placeholder {
   color: inherit;
   opacity: 0.75;
 }
 
-.speech-bubble:focus-within {
+/* The send button: in the person's color, its arrow black or white */
+:where(button).description-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--send);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.description-send[hidden] {
+  display: none;
+}
+
+.description-send svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: var(--send-arrow);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.description-send:focus-visible {
   outline: 2px solid #1c1c1c;
   outline-offset: 2px;
 }
