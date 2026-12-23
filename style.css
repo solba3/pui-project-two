@@ -250,7 +250,7 @@ label {
   padding: 0.45rem 1.4rem;
   border: none;
   border-radius: 8px; /* a box inside a card */
-  background: #e4e4e4;
+  background: #E5E5E5;
   color: inherit;
   font-family: Outfit, sans-serif;
   font-size: 2rem;
@@ -293,7 +293,7 @@ label {
 }
 
 .gift-bookmark:hover svg {
-  fill: #e4e4e4;
+  fill: #E5E5E5;
 }
 
 .gift-bookmark[aria-pressed="true"] svg {
@@ -327,7 +327,7 @@ label {
   gap: 0.4rem;
   padding: 0.4rem 0.45rem 0.4rem 0.9rem;
   border-radius: 8px;
-  background: #e4e4e4;
+  background: #E5E5E5;
   cursor: text; /* clicking into it adds a person */
 }
 
@@ -490,7 +490,7 @@ label {
   padding: 0.3rem 0.6rem;
   border: none;
   border-radius: 6px; /* a rectangle with soft corners, like the other text fields */
-  background: #e4e4e4;
+  background: #E5E5E5;
   color: inherit;
   font-family: Outfit, sans-serif;
   font-size: 0.9rem;
@@ -554,7 +554,7 @@ label {
 
 .date-options li:hover,
 .date-options li.is-active {
-  background: #e4e4e4;
+  background: #E5E5E5;
 }
 
 .date-options li[aria-selected="true"] {
@@ -569,7 +569,7 @@ label {
   gap: 0.6rem;
   padding: 0.5rem 0.5rem 0.5rem 1.4rem;
   border-radius: 8px;
-  background: #e4e4e4; /* the same gray as "Title this new piece" */
+  background: #E5E5E5; /* the same gray as "Title this new piece" */
   color: #1c1c1c;
   font-family: "Jetbrains Mono", Courier, monospace;
   font-size: 0.75rem;
