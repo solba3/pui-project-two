@@ -808,14 +808,17 @@ label {
    middle; pointing at it (or this view being shown) splits it into four,
    which fade in as they slide out to the corners. */
 .view-toggle .pieces-button {
-  padding: 0.7rem;
+  --icon-size: 1.3rem;
+  /* the other buttons are 0.96rem of text plus 0.7rem above and below; the
+     bigger icon takes some of that space, so the button stays the same size */
+  padding: calc((0.96rem + 1.4rem - var(--icon-size)) / 2);
   vertical-align: middle;
 }
 
 .pieces-icon {
   display: block;
-  width: 0.96rem; /* the height of the other buttons' text, so it lines up */
-  height: 0.96rem;
+  width: var(--icon-size);
+  height: var(--icon-size);
   overflow: visible;
 }
 
