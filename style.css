@@ -721,6 +721,19 @@ label {
   flex: 1;
 }
 
+/* "No pieces yet. Add your first one." (or a problem loading): in the
+   middle of the window, top to bottom and side to side */
+#archive-message {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0 1rem;
+  transform: translateY(-50%);
+  text-align: center;
+}
+
 /* "About" (or, on the About page, "Back to all pieces") pinned to the
    bottom right of the window, lined up with the page's margin, staying put
    as the page scrolls and above the pieces */
