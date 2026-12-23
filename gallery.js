@@ -645,7 +645,7 @@ async function loadArchive() {
   }
 
   if (allPieces.length === 0) {
-    showMessage('No pieces yet. <a href="submit.html">Add your first piece.</a>');
+    showMessage('No pieces yet. <a href="submit.html">Add your first one.</a>');
     return;
   }
 
@@ -1133,7 +1133,7 @@ document.getElementById('delete-confirm').addEventListener('click', async () => 
 
   // That was the last piece: show the empty archive.
   if (allPieces.length === 0) {
-    showMessage('No pieces yet. <a href="submit.html">Add your first piece.</a>');
+    showMessage('No pieces yet. <a href="submit.html">Add your first one.</a>');
     return;
   }
 
