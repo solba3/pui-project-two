@@ -523,10 +523,12 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
   });
 
   // -------------------------------------------------------------------------
-  // Speech bubbles: one for each named person, the same as on a piece's card
-  // (their name above, the bubble in their color with its tail, every other
-  // one set in a little), holding a box to write what the piece means to
-  // them. The writing is black or white, whichever reads better on the color.
+  // What it means to each person: a gray bar for each named person (their
+  // name above), like a message box, to write what the piece means to them.
+  // Once something is written, a round button with an upward arrow appears at
+  // its end, in the person's color with a black or white arrow (whichever
+  // reads better on the color). It "sends": it moves on to the next person
+  // still to write for, or, when everyone has words, submits the form.
 
   const bubbleList = find('.speech-list');
   const bubbleElements = new Map();
@@ -540,9 +542,10 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
       const speech = bubbleElements.get(tag) || makeBubble(tag);
       bubbleElements.set(tag, speech);
       speech.querySelector('.speech-name').textContent = tag.name;
-      const bubble = speech.querySelector('.speech-bubble');
-      bubble.style.setProperty('--bubble', tag.color);
-      bubble.style.setProperty('--bubble-text', readableTextOn(tag.color));
+      const send = speech.querySelector('.description-send');
+      send.style.setProperty('--send', tag.color);
+      send.style.setProperty('--send-arrow', readableTextOn(tag.color));
+      send.setAttribute('aria-label', `Done writing for ${tag.name}`);
       speech.querySelector('textarea').placeholder = `Why does this piece remind you of ${tag.name}?`;
       return speech;
     }));
@@ -554,8 +557,8 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
     const name = document.createElement('label');
     name.className = 'speech-name';
     name.htmlFor = `${idPrefix}-description-${tag.id}`;
-    const bubble = document.createElement('div');
-    bubble.className = 'speech-bubble';
+    const bar = document.createElement('div');
+    bar.className = 'description-bar';
     const words = document.createElement('textarea');
     words.id = `${idPrefix}-description-${tag.id}`;
     words.rows = 1;
@@ -565,13 +568,28 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
       words.style.height = 'auto';
       words.style.height = `${words.scrollHeight}px`;
     };
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.className = 'description-send';
+    send.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 13V3.5M3.75 7.5L8 3.25L12.25 7.5"/></svg>';
+    const showSend = () => {
+      send.hidden = !words.value.trim();
+    };
     words.addEventListener('input', () => {
       tag.text = words.value;
       fit();
+      showSend();
     });
+    send.addEventListener('click', () => {
+      const next = tags.find((other) => other.name && !other.text.trim());
+      const nextBox = next && bubbleElements.get(next)?.querySelector('textarea');
+      if (nextBox) nextBox.focus();
+      else form.requestSubmit();
+    });
+    showSend();
     requestAnimationFrame(fit);
-    bubble.append(words);
-    speech.append(name, bubble);
+    bar.append(words, send);
+    speech.append(name, bar);
     return speech;
   }
 
