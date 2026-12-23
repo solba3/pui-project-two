@@ -804,6 +804,78 @@ label {
   margin-bottom: 2rem;
 }
 
+/* "Pieces of Us": an icon instead of words. At rest it's one square in the
+   middle; pointing at it (or this view being shown) splits it into four,
+   which fade in as they slide out to the corners. */
+.view-toggle .pieces-button {
+  padding: 0.7rem;
+  vertical-align: middle;
+}
+
+.pieces-icon {
+  display: block;
+  width: 0.96rem; /* the height of the other buttons' text, so it lines up */
+  height: 0.96rem;
+  overflow: visible;
+}
+
+.piece-square {
+  fill: #000000;
+  transform-box: view-box;
+  /* every square starts on top of the first, in the middle of the icon */
+  transform: translate(11.192px, 11.423px);
+  /* going back to one square: quick, together */
+  transition:
+    transform 0.24s cubic-bezier(0.493, 0.013, 0.528, 0.997),
+    opacity 0.18s linear;
+}
+
+.piece-square-2,
+.piece-square-3,
+.piece-square-4 {
+  opacity: 0;
+}
+
+.pieces-button:hover .piece-square,
+.pieces-button:focus-visible .piece-square,
+.pieces-button[aria-pressed="true"] .piece-square {
+  opacity: 1;
+  transition:
+    transform 0.24s cubic-bezier(0.493, 0.013, 0.528, 0.997),
+    opacity 0.385s cubic-bezier(0.008, 0.017, 0.208, 0.999) 0.143s;
+}
+
+.pieces-button:hover .piece-square-1,
+.pieces-button:focus-visible .piece-square-1,
+.pieces-button[aria-pressed="true"] .piece-square-1 {
+  transform: translate(0px, 0px);
+}
+
+.pieces-button:hover .piece-square-2,
+.pieces-button:focus-visible .piece-square-2,
+.pieces-button[aria-pressed="true"] .piece-square-2 {
+  transform: translate(0px, 22.846px);
+}
+
+.pieces-button:hover .piece-square-3,
+.pieces-button:focus-visible .piece-square-3,
+.pieces-button[aria-pressed="true"] .piece-square-3 {
+  transform: translate(22.384px, 0px);
+}
+
+.pieces-button:hover .piece-square-4,
+.pieces-button:focus-visible .piece-square-4,
+.pieces-button[aria-pressed="true"] .piece-square-4 {
+  transform: translate(22.384px, 22.846px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece-square,
+  .pieces-button .piece-square {
+    transition: none;
+  }
+}
+
 .archive-views {
   grid-column: 1;
   display: flex;
