@@ -62,7 +62,18 @@
 
     <div class="archive-views">
     <div class="view-toggle" role="group" aria-label="View">
-      <button type="button" data-view="grid" aria-pressed="true">Pieces of Us</button>
+      <button type="button" class="pieces-button" data-view="grid" aria-pressed="true" aria-label="Pieces of Us" title="Pieces of Us">
+        <!-- One square that splits into four on hover, and stays split while
+             this view is shown (see .pieces-icon in style.css) -->
+        <svg class="pieces-icon" viewBox="0 0 42 42" aria-hidden="true" focusable="false">
+          <g transform="translate(0.462 0.231)">
+            <rect class="piece-square piece-square-1" width="18.6923" height="18.6923" rx="2.30769"/>
+            <rect class="piece-square piece-square-2" width="18.6923" height="18.6923" rx="2.30769"/>
+            <rect class="piece-square piece-square-3" width="18.6923" height="18.6923" rx="2.30769"/>
+            <rect class="piece-square piece-square-4" width="18.6923" height="18.6923" rx="2.30769"/>
+          </g>
+        </svg>
+      </button>
       <button type="button" data-view="carousel" aria-pressed="false">Looking Back</button>
       <button type="button" data-view="catalogue" aria-pressed="false">Albums</button>
     </div>
