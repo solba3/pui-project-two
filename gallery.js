@@ -514,7 +514,8 @@ viewButtons.forEach((button) => {
 // plays its circles out: the lead circle winds back a little, then shoots
 // right past its spot and settles, as two more slide out from behind it to
 // the left, appearing only once they start to move. Moving away (while
-// another view is shown) plays it backwards from wherever it is.
+// another view is shown) plays it backwards from wherever it is. The button
+// widens and narrows along with it (see .is-open in style.css).
 (function animateLookingBackIcon() {
   const button = document.querySelector('.looking-back-button');
   if (!button || !button.animate) return;
@@ -560,6 +561,7 @@ viewButtons.forEach((button) => {
     if (shouldOpen === open) return;
     const first = open === null;
     open = shouldOpen;
+    button.classList.toggle('is-open', open); // the button widens to fit
     animations.forEach((animation) => {
       if (instant || first || reduceMotion.matches) {
         animation.pause();
