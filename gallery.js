@@ -519,7 +519,7 @@ viewButtons.forEach((button) => {
 (function animateLookingBackIcon() {
   const button = document.querySelector('.looking-back-button');
   if (!button || !button.animate) return;
-  const DURATION = 550;
+  const DURATION = 650;
   const at = (x) => `translateX(${x}px)`;
   const options = { duration: DURATION, fill: 'both' };
   const lead = button.querySelector('.back-circle-lead');
@@ -529,15 +529,15 @@ viewButtons.forEach((button) => {
   const start = 0.691;
   const appear = [
     { opacity: 0 },
-    { opacity: 0, offset: start },
-    { opacity: 1, offset: start + 0.04 },
+    { opacity: 0, offset: start, easing: 'ease-out' },
+    { opacity: 1, offset: start + 0.1 },
     { opacity: 1 },
   ];
   const animations = [
     lead.animate([
-      { transform: at(111.5), easing: 'cubic-bezier(0.624, 0.001, 0, 1.244)' },
+      { transform: at(111.5), easing: 'cubic-bezier(0.37, 0, 0.63, 1)' }, // a smooth wind back
       { transform: at(99.5), offset: 0.268, easing: 'cubic-bezier(0.509, 0.003, 0.386, 1.049)' },
-      { transform: at(244), offset: 0.913, easing: 'cubic-bezier(0.7, -0.4, 0.4, 1.4)' },
+      { transform: at(244), offset: 0.78, easing: 'cubic-bezier(0.25, 0, 0.35, 1)' }, // a smooth settle
       { transform: at(223) },
     ], options),
     middle.animate([
