@@ -866,15 +866,24 @@ label {
   overflow: visible;
 }
 
+/* Outlined squares (drawn inside each square's edges, so the outline keeps
+   its size); filled while this view is shown */
 .piece-square {
-  fill: #000000;
+  fill: transparent;
+  stroke: #000000;
+  stroke-width: 3;
   transform-box: view-box;
   /* every square starts on top of the first, in the middle of the icon */
   transform: translate(11.192px, 11.423px);
   /* going back to one square: quick, together */
   transition:
     transform 0.24s cubic-bezier(0.493, 0.013, 0.528, 0.997),
-    opacity 0.18s linear;
+    opacity 0.18s linear,
+    fill 0.2s ease;
+}
+
+.pieces-button[aria-pressed="true"] .piece-square {
+  fill: #000000;
 }
 
 .piece-square-2,
@@ -889,7 +898,8 @@ label {
   opacity: 1;
   transition:
     transform 0.24s cubic-bezier(0.493, 0.013, 0.528, 0.997),
-    opacity 0.385s cubic-bezier(0.008, 0.017, 0.208, 0.999) 0.143s;
+    opacity 0.385s cubic-bezier(0.008, 0.017, 0.208, 0.999) 0.143s,
+    fill 0.2s ease;
 }
 
 .pieces-button:hover .piece-square-1,
