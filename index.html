@@ -74,7 +74,16 @@
           </g>
         </svg>
       </button>
-      <button type="button" data-view="carousel" aria-pressed="false">Looking Back</button>
+      <button type="button" class="looking-back-button" data-view="carousel" aria-pressed="false" aria-label="Looking Back" title="Looking Back">
+        <!-- One circle that slides right as two more roll out from behind it,
+             on hover, and stays that way while this view is shown (played by
+             gallery.js) -->
+        <svg class="looking-back-icon" viewBox="0 0 318 95" aria-hidden="true" focusable="false">
+          <circle class="back-circle back-circle-left" cx="47.5" cy="47.5" r="42"/>
+          <circle class="back-circle back-circle-middle" cx="47.5" cy="47.5" r="42"/>
+          <circle class="back-circle back-circle-lead" cx="47.5" cy="47.5" r="42"/>
+        </svg>
+      </button>
       <button type="button" data-view="catalogue" aria-pressed="false">Albums</button>
     </div>
 

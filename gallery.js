@@ -510,6 +510,74 @@ viewButtons.forEach((button) => {
   });
 });
 
+// The "Looking Back" icon: pointing at the button (or this view being shown)
+// plays its circles out: the lead circle winds back a little, then shoots
+// right past its spot and settles, as two more slide out from behind it to
+// the left, appearing only once they start to move. Moving away (while
+// another view is shown) plays it backwards from wherever it is.
+(function animateLookingBackIcon() {
+  const button = document.querySelector('.looking-back-button');
+  if (!button || !button.animate) return;
+  const DURATION = 550;
+  const at = (x) => `translateX(${x}px)`;
+  const options = { duration: DURATION, fill: 'both' };
+  const lead = button.querySelector('.back-circle-lead');
+  const middle = button.querySelector('.back-circle-middle');
+  const left = button.querySelector('.back-circle-left');
+  // When the two others start moving (19.01% of the original 27.51%)
+  const start = 0.691;
+  const appear = [
+    { opacity: 0 },
+    { opacity: 0, offset: start },
+    { opacity: 1, offset: start + 0.04 },
+    { opacity: 1 },
+  ];
+  const animations = [
+    lead.animate([
+      { transform: at(111.5), easing: 'cubic-bezier(0.624, 0.001, 0, 1.244)' },
+      { transform: at(99.5), offset: 0.268, easing: 'cubic-bezier(0.509, 0.003, 0.386, 1.049)' },
+      { transform: at(244), offset: 0.913, easing: 'cubic-bezier(0.7, -0.4, 0.4, 1.4)' },
+      { transform: at(223) },
+    ], options),
+    middle.animate([
+      { transform: at(223) },
+      { transform: at(223), offset: start, easing: 'ease-in-out' },
+      { transform: at(111.5) },
+    ], options),
+    left.animate([
+      { transform: at(223) },
+      { transform: at(223), offset: start, easing: 'ease-out' },
+      { transform: at(0) },
+    ], options),
+    middle.animate(appear, options),
+    left.animate(appear, options),
+  ];
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let open = null;
+
+  function update(instant) {
+    const shouldOpen = button.matches(':hover, :focus-visible') || button.getAttribute('aria-pressed') === 'true';
+    if (shouldOpen === open) return;
+    const first = open === null;
+    open = shouldOpen;
+    animations.forEach((animation) => {
+      if (instant || first || reduceMotion.matches) {
+        animation.pause();
+        animation.currentTime = open ? DURATION : 0;
+      } else {
+        animation.playbackRate = open ? 1 : -1;
+        animation.play();
+      }
+    });
+  }
+
+  update(true);
+  ['pointerenter', 'pointerleave', 'focus', 'blur'].forEach((type) => {
+    button.addEventListener(type, () => update(false));
+  });
+  new MutationObserver(() => update(false)).observe(button, { attributes: true, attributeFilter: ['aria-pressed'] });
+})();
+
 sortSelect.addEventListener('change', () => {
   if (editing) stopEditing();
   sortAndFilterPieces();

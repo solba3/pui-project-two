@@ -848,6 +848,47 @@ label {
   margin-bottom: 2rem;
 }
 
+/* "Looking Back": an icon instead of words. At rest it's one circle in the
+   middle; pointing at it (or this view being shown) sends it right, with two
+   more rolling out from behind it to the left. gallery.js plays the motion;
+   these are the resting places. Outlined, and filled while this view is
+   shown. */
+.view-toggle .looking-back-button {
+  --icon-height: 0.8rem;
+  /* the same height as the other buttons */
+  padding: calc((0.96rem + 1.4rem - var(--icon-height)) / 2);
+  vertical-align: middle;
+}
+
+.looking-back-icon {
+  display: block;
+  width: calc(var(--icon-height) * 318 / 95);
+  height: var(--icon-height);
+  overflow: visible;
+}
+
+.back-circle {
+  fill: transparent;
+  stroke: #000000;
+  stroke-width: 11; /* about 1.5px at this size, drawn inside the circle's edge */
+  transform-box: view-box;
+  transition: fill 0.2s ease;
+}
+
+.back-circle-lead {
+  transform: translateX(111.5px); /* in the middle */
+}
+
+.back-circle-left,
+.back-circle-middle {
+  transform: translateX(223px); /* hidden behind where the lead circle ends */
+  opacity: 0;
+}
+
+.looking-back-button[aria-pressed="true"] .back-circle {
+  fill: #000000;
+}
+
 /* "Pieces of Us": an icon instead of words. At rest it's one square in the
    middle; pointing at it (or this view being shown) splits it into four,
    which fade in as they slide out to the corners. */
