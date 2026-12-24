@@ -848,6 +848,47 @@ label {
   margin-bottom: 2rem;
 }
 
+/* "Albums": an icon instead of words. At rest it's one book spine in the
+   middle; pointing at it (or this view being shown) brings in a spine on
+   each side as the three hop in a wave. gallery.js plays the motion.
+   Outlined, and filled while this view is shown. The button is square, like
+   "Pieces of Us": the three spines fit without it widening. */
+.view-toggle .albums-button {
+  --icon-height: 1.1rem;
+  --icon-padding: calc((0.96rem + 1.4rem - var(--icon-height)) / 2);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: calc(var(--icon-height) + 2 * var(--icon-padding));
+  padding: var(--icon-padding) 0;
+  vertical-align: middle;
+}
+
+.albums-icon {
+  display: block;
+  flex: none;
+  width: calc(var(--icon-height) * 197 / 177);
+  height: var(--icon-height);
+  overflow: visible;
+}
+
+.album-spine {
+  fill: transparent;
+  stroke: #000000;
+  stroke-width: 15; /* about 1.5px at this size, drawn inside the spine's edge */
+  transform-box: view-box;
+  transition: fill 0.2s ease;
+}
+
+.album-spine-left,
+.album-spine-right {
+  opacity: 0;
+}
+
+.albums-button[aria-pressed="true"] .album-spine {
+  fill: #000000;
+}
+
 /* "Looking Back": an icon instead of words. At rest it's one circle in the
    middle; pointing at it (or this view being shown) sends it right, with two
    more rolling out from behind it to the left. gallery.js plays the motion;

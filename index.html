@@ -84,7 +84,16 @@
           <circle class="back-circle back-circle-lead" cx="47.5" cy="47.5" r="42"/>
         </svg>
       </button>
-      <button type="button" data-view="catalogue" aria-pressed="false">Albums</button>
+      <button type="button" class="albums-button" data-view="catalogue" aria-pressed="false" aria-label="Albums" title="Albums">
+        <!-- One book spine; on hover two more fade in beside it as the three
+             hop in a wave, and they stay while this view is shown (played by
+             gallery.js) -->
+        <svg class="albums-icon" viewBox="0 0 197 177" aria-hidden="true" focusable="false">
+          <rect class="album-spine album-spine-left" x="7.5" y="7.5" width="37" height="162" rx="2.5"/>
+          <rect class="album-spine album-spine-middle" x="79.5" y="7.5" width="38" height="162" rx="2.5"/>
+          <rect class="album-spine album-spine-right" x="152.5" y="7.5" width="37" height="162" rx="2.5"/>
+        </svg>
+      </button>
     </div>
 
     <!-- Order of the pieces (grid and carousel) -->
