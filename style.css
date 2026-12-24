@@ -866,7 +866,7 @@ label {
      as they roll out (gallery.js adds .is-open), and narrows as they go back */
   width: calc(var(--icon-height) + 2 * var(--icon-padding));
   transition:
-    width 0.65s cubic-bezier(0.45, 0, 0.25, 1),
+    width 0.55s cubic-bezier(0.45, 0, 0.25, 1),
     box-shadow 0.2s ease;
 }
 
