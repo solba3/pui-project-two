@@ -99,6 +99,55 @@ select:hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
+/* Their lists, where the browser lets them be styled (Chrome and Edge),
+   match: white, rounded, no border, the same slight shadow and lettering,
+   with the hovered choice in light gray and the chosen one in bold. Other
+   browsers show their own list. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select::picker-icon {
+    display: none; /* the arrow is already drawn in */
+  }
+
+  ::picker(select) {
+    margin-top: 0.35rem;
+    padding: 0.3rem;
+    border: none;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1c1c1c;
+    font-family: Outfit, sans-serif;
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.2;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  }
+
+  option {
+    padding: 0.55rem 0.7rem;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  option::checkmark {
+    display: none;
+  }
+
+  option:hover,
+  option:focus-visible {
+    background: #E5E5E5;
+    outline: none;
+  }
+
+  option:checked {
+    font-weight: 600;
+  }
+}
+
 /* A little space between "Order by" or "Filter" and its dropdown */
 .archive-views label {
   margin-right: 0.4rem;
@@ -851,17 +900,31 @@ label {
 /* "Albums": an icon instead of words. At rest it's one book spine in the
    middle; pointing at it (or this view being shown) brings in a spine on
    each side as the three hop in a wave. gallery.js plays the motion.
-   Outlined, and filled while this view is shown. The button is square, like
-   "Pieces of Us": the three spines fit without it widening. */
+   Outlined, and filled while this view is shown. */
 .view-toggle .albums-button {
   --icon-height: 1.1rem;
   --icon-padding: calc((0.96rem + 1.4rem - var(--icon-height)) / 2);
   display: inline-flex;
-  justify-content: center;
+  justify-content: center; /* the icon stays centered as the button narrows */
   align-items: center;
-  width: calc(var(--icon-height) + 2 * var(--icon-padding));
   padding: var(--icon-padding) 0;
   vertical-align: middle;
+  /* narrow at rest, just wide enough for the one spine; it widens to fit all
+     three as they come in (gallery.js adds .is-open), and narrows as they go */
+  width: calc(var(--icon-height) * 53 / 177 + 2 * var(--icon-padding));
+  transition:
+    width 0.6s cubic-bezier(0.45, 0, 0.25, 1),
+    box-shadow 0.2s ease;
+}
+
+.view-toggle .albums-button.is-open {
+  width: calc(var(--icon-height) * 197 / 177 + 2 * var(--icon-padding));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-toggle .albums-button {
+    transition: box-shadow 0.2s ease;
+  }
 }
 
 .albums-icon {

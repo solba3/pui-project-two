@@ -479,6 +479,7 @@ function showView(view) {
   document.getElementById('catalogue-order-control').hidden = view !== 'catalogue';
   // The catalogue shows no photos, so it has no photo filter.
   document.getElementById('photo-filter-control').hidden = view === 'catalogue';
+  keepDropdownWidths(); // a dropdown just shown can only be measured now
 
   if (allPieces.length === 0) return;
   Object.entries(VIEWS).forEach(([name, section]) => {
@@ -634,6 +635,27 @@ function playIconOnHover(button, duration, makeAnimations) {
     ];
   });
 })();
+
+// Where the dropdowns' lists are styled (see style.css), a dropdown is only
+// as wide as the choice showing, so it would change width with each pick.
+// Each is kept as wide as its longest choice instead, as a plain one is.
+function keepDropdownWidths() {
+  if (!CSS.supports('appearance', 'base-select')) return;
+  document.querySelectorAll('.archive-controls select').forEach((select) => {
+    if (!select.offsetParent) return; // hidden: measured once it shows
+    const chosen = select.value;
+    select.style.minWidth = '';
+    let widest = 0;
+    [...select.options].forEach((option) => {
+      select.value = option.value;
+      widest = Math.max(widest, select.getBoundingClientRect().width);
+    });
+    select.value = chosen;
+    if (widest) select.style.minWidth = `${Math.ceil(widest)}px`;
+  });
+}
+keepDropdownWidths();
+document.fonts?.ready.then(keepDropdownWidths);
 
 sortSelect.addEventListener('change', () => {
   if (editing) stopEditing();
