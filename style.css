@@ -834,7 +834,7 @@ label {
   text-align: center;
 }
 
-/* "About" (or, on the About page, "Back to all pieces") pinned to the
+/* "About" on the archive page, pinned to the
    bottom right of the window, lined up with the page's margin, staying put
    as the page scrolls and above the pieces */
 .archive-footer {
@@ -876,14 +876,28 @@ label {
   margin-bottom: 0;
 }
 
-/* On a very short window the About page's button sits below the words
-   instead, at the right, so it can't cover them */
+/* About page: "Back" pinned in the top left corner, inside the page's
+   margins (where the views start on the archive page) */
+.about-back {
+  position: fixed;
+  top: 2rem;
+  left: 10rem;
+  z-index: 10;
+}
+
+@media (max-width: 600px) {
+  .about-back {
+    left: 1rem;
+  }
+}
+
+/* On a very short window it sits above the words instead, so it can't
+   cover them */
 @media (max-height: 599px) {
-  .about-page .archive-footer {
+  .about-back {
     position: static;
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 2rem;
+    align-self: flex-start;
+    margin-bottom: 2rem;
   }
 }
 
