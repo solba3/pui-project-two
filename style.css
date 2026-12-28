@@ -56,7 +56,7 @@ button {
   font-family: Outfit, sans-serif;
 }
 
-:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .gift-bookmark, .name-tag, .name-tag-remove, .add-name, .description-send)),
+:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .gift-bookmark, .name-tag, .name-tag-remove, .add-name, .description-send, .description-kept)),
 :where(.button-link) {
   padding: 0.7rem 1rem;
   border: none;
@@ -72,7 +72,7 @@ button {
 }
 
 /* Pointing at a button lifts its shadow a little */
-:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .gift-bookmark, .name-tag, .name-tag-remove, .add-name, .description-send)):hover,
+:where(button):not(:where(.piece-tile, .stack-book, .piece-card-dot, .book, .gift-bookmark, .name-tag, .name-tag-remove, .add-name, .description-send, .description-kept)):hover,
 :where(.button-link):hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
@@ -645,6 +645,32 @@ label {
 .description-bar textarea::placeholder {
   color: inherit;
   opacity: 0.75;
+}
+
+.description-bar[hidden] {
+  display: none;
+}
+
+/* Kept words: a speech bubble in the person's color, as on a finished
+   piece's card (see .speech-bubble); clicking it goes back to the bar */
+.description-kept {
+  display: block;
+  width: 100%;
+  border: none;
+  text-align: left;
+  font-weight: inherit; /* as light as on the card, not a button's usual weight */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.description-kept[hidden] {
+  display: none;
+}
+
+.description-kept:focus-visible {
+  outline: 2px solid #1c1c1c;
+  outline-offset: 2px;
 }
 
 /* The send button: in the person's color, its arrow black or white */
