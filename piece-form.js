@@ -527,9 +527,11 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
   // name above), like a message box, to write what the piece means to them.
   // Once something is written, a round button with an upward arrow appears at
   // its end, in the person's color with a black or white arrow (whichever
-  // reads better on the color). It only keeps the words: the button goes
-  // away (until they're changed) and the next person still to write for is
-  // up next. Nothing is added to the archive until "Submit" (or "Save").
+  // reads better on the color). The arrow keeps the words: the bar becomes a
+  // speech bubble in the person's color, as on a finished piece's card, and
+  // the next person still to write for is up next. Clicking the bubble turns
+  // it back into the bar (with its arrow) to change the words. Nothing is
+  // added to the archive until "Submit" (or "Save").
 
   const bubbleList = find('.speech-list');
   const bubbleElements = new Map();
@@ -547,6 +549,10 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
       send.style.setProperty('--send', tag.color);
       send.style.setProperty('--send-arrow', readableTextOn(tag.color));
       send.setAttribute('aria-label', `Keep what this means to ${tag.name}`);
+      const bubble = speech.querySelector('.speech-bubble');
+      bubble.style.setProperty('--bubble', tag.color);
+      bubble.style.setProperty('--bubble-text', readableTextOn(tag.color));
+      bubble.setAttribute('aria-label', `What this means to ${tag.name}: ${tag.text.trim()}. Click to change it.`);
       speech.querySelector('textarea').placeholder = `Why does this piece remind you of ${tag.name}?`;
       return speech;
     }));
@@ -573,30 +579,52 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
     send.type = 'button';
     send.className = 'description-send';
     send.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 13V3.5M3.75 7.5L8 3.25L12.25 7.5"/></svg>';
-    // Words already there when editing a piece count as kept.
-    let kept = words.value.trim();
     const showSend = () => {
-      const text = words.value.trim();
-      send.hidden = !text || text === kept;
+      send.hidden = !words.value.trim();
     };
+
+    // The kept words, as a speech bubble; clicking it goes back to writing.
+    const bubble = document.createElement('button');
+    bubble.type = 'button';
+    bubble.className = 'speech-bubble description-kept';
+    bubble.title = 'Click to change';
+
+    function keep(isKept) {
+      bar.hidden = isKept;
+      bubble.hidden = !isKept;
+      if (isKept) {
+        bubble.textContent = words.value.trim();
+        bubble.setAttribute('aria-label', `What this means to ${tag.name}: ${bubble.textContent}. Click to change it.`);
+      }
+    }
+
     words.addEventListener('input', () => {
       tag.text = words.value;
       fit();
       showSend();
     });
     send.addEventListener('click', () => {
-      kept = words.value.trim();
       tag.text = words.value;
-      showSend();
+      keep(true);
       const next = tags.find((other) => other.name && !other.text.trim());
       const nextBox = next && bubbleElements.get(next)?.querySelector('textarea');
       if (nextBox) nextBox.focus();
-      else words.blur();
+      else bubble.focus({ focusVisible: false });
     });
+    bubble.addEventListener('click', () => {
+      keep(false);
+      showSend();
+      fit();
+      words.focus();
+      words.setSelectionRange(words.value.length, words.value.length);
+    });
+
     showSend();
+    // Words already there when editing a piece show as kept.
+    keep(Boolean(tag.text.trim()));
     requestAnimationFrame(fit);
     bar.append(words, send);
-    speech.append(name, bar);
+    speech.append(name, bar, bubble);
     return speech;
   }
 
