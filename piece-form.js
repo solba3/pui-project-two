@@ -527,8 +527,9 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
   // name above), like a message box, to write what the piece means to them.
   // Once something is written, a round button with an upward arrow appears at
   // its end, in the person's color with a black or white arrow (whichever
-  // reads better on the color). It "sends": it moves on to the next person
-  // still to write for, or, when everyone has words, submits the form.
+  // reads better on the color). It only keeps the words: the button goes
+  // away (until they're changed) and the next person still to write for is
+  // up next. Nothing is added to the archive until "Submit" (or "Save").
 
   const bubbleList = find('.speech-list');
   const bubbleElements = new Map();
@@ -545,7 +546,7 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
       const send = speech.querySelector('.description-send');
       send.style.setProperty('--send', tag.color);
       send.style.setProperty('--send-arrow', readableTextOn(tag.color));
-      send.setAttribute('aria-label', `Done writing for ${tag.name}`);
+      send.setAttribute('aria-label', `Keep what this means to ${tag.name}`);
       speech.querySelector('textarea').placeholder = `Why does this piece remind you of ${tag.name}?`;
       return speech;
     }));
@@ -572,8 +573,11 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
     send.type = 'button';
     send.className = 'description-send';
     send.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 13V3.5M3.75 7.5L8 3.25L12.25 7.5"/></svg>';
+    // Words already there when editing a piece count as kept.
+    let kept = words.value.trim();
     const showSend = () => {
-      send.hidden = !words.value.trim();
+      const text = words.value.trim();
+      send.hidden = !text || text === kept;
     };
     words.addEventListener('input', () => {
       tag.text = words.value;
@@ -581,10 +585,13 @@ function createPieceForm({ mode = 'add', idPrefix = 'piece', start = {}, onSubmi
       showSend();
     });
     send.addEventListener('click', () => {
+      kept = words.value.trim();
+      tag.text = words.value;
+      showSend();
       const next = tags.find((other) => other.name && !other.text.trim());
       const nextBox = next && bubbleElements.get(next)?.querySelector('textarea');
       if (nextBox) nextBox.focus();
-      else form.requestSubmit();
+      else words.blur();
     });
     showSend();
     requestAnimationFrame(fit);
